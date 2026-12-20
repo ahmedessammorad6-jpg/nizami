@@ -208,15 +208,39 @@
         .day-chip.all { border-style: dashed; }
         .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
         .modal-bg.open { display: flex; }
-        .modal-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 18px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+        .modal-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 18px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; max-height: 90vh; overflow-y: auto; }
         .modal-actions { display: flex; gap: 8px; }
 
+        /* أيقونات العادات */
+        .hicon { width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px; border: 1px solid var(--border-color); background: #212544; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; padding: 0; cursor: pointer; color: #fff; }
+        .hicon.big { width: 40px; height: 40px; font-size: 1.3rem; cursor: default; }
+        .icon-details { margin-bottom: 14px; }
+        .icon-details summary { cursor: pointer; color: var(--text-muted); font-size: 0.82rem; font-weight: 700; }
+        .icon-picker { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+        .icon-preview-row { display: flex; align-items: center; gap: 10px; }
+        .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
+        .icon-opt { height: 38px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 10px; cursor: pointer; user-select: none; }
+        .icon-opt.on { border-color: var(--yellow-accent); background: rgba(253, 230, 138, 0.15); }
+        .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .color-opt { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+        .color-opt.on { border-color: #fff; }
+
         /* العادات */
-        .habits-scroll {
-            overflow-x: auto;
+        .habits-layout {
+            display: flex;
             border: 1px solid var(--border-color);
             border-radius: 10px;
             background: #14172b;
+            overflow: hidden;
+        }
+        .habits-names {
+            flex: 0 0 170px; width: 170px;
+            background: #1b1f3b;
+            border-left: 3px solid var(--w1-color);
+        }
+        .habits-scroll {
+            flex: 1; min-width: 0;
+            overflow-x: auto;
             scroll-behavior: smooth;
         }
 
@@ -233,15 +257,28 @@
             padding: 6px 5px;
         }
 
-        .sticky-col {
-            position: sticky;
-            right: 0;
-            background: #181b34;
-            z-index: 5;
-            min-width: 185px;
-            text-align: right;
-            padding-right: 10px !important;
+        /* عمود العادات: منفصل تمامًا، والأيام تبدأ بعده وتتحرك في منطقتها فقط */
+        .names-table { width: 100%; min-width: 0; }
+        .names-table th, .names-table td {
+            text-align: right; padding: 6px 8px; line-height: 1.4;
+            white-space: normal; overflow-wrap: anywhere;
         }
+        .names-table thead th { background: #212544; color: #e2e8f0; font-weight: 800; }
+        .names-table td.names-pct { background: #1c203d; color: #38bdf8; font-weight: 800; }
+        @media (max-width: 600px) {
+            .habits-names { flex-basis: 150px; width: 150px; }
+            .names-table { font-size: 0.76rem; }
+        }
+        /* وقت العادة */
+        .time-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+        .time-row .lbl { color: var(--text-muted); font-size: 0.82rem; font-weight: 700; }
+        .time-row label { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.82rem; font-weight: 700; }
+        .time-input { flex: none; min-width: 110px; max-width: 150px; padding: 6px 8px; color-scheme: dark; }
+        .habit-time { color: var(--yellow-accent); font-size: 0.7rem; font-weight: 700; margin-top: 2px; }
+        .habit-cell { display: flex; align-items: flex-start; gap: 8px; }
+        .habit-main { flex: 1; min-width: 0; }
+        .habit-title { cursor: pointer; font-weight: 700; }
+        .habit-sub { display: flex; justify-content: space-between; align-items: center; gap: 4px; color: #64748b; font-size: 0.68rem; margin-top: 2px; }
 
         .today-col-header {
             background: var(--yellow-accent) !important;
@@ -333,9 +370,9 @@
         .chart-panel { background: #14172b; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; }
         .chart-panel h4 { font-size: 0.9rem; margin-bottom: 10px; color: #e2e8f0; }
         canvas { width: 100%; display: block; }
-            .heat { display:flex; flex-wrap:wrap; gap:3px; }
+        .heat { display:flex; flex-wrap:wrap; gap:3px; }
         .heat i { width:11px; height:11px; border-radius:2px; display:block; }
-</style>
+    </style>
 </head>
 <body>
 
@@ -423,8 +460,23 @@
                 <button type="button" class="btn-action" id="btnAddHabit">+ إضافة عادة</button>
             </div>
             <div class="days-picker" id="addDaysPicker"></div>
-            <div class="habits-scroll" id="habitsScrollBox">
-                <table class="habits-table" id="habitsTable"></table>
+            <div class="time-row">
+                <span class="lbl">🕒 الوقت (اختياري):</span>
+                <label>من <input type="time" id="habitFromInput" class="dark-input time-input"></label>
+                <label>إلى <input type="time" id="habitToInput" class="dark-input time-input"></label>
+                <button type="button" class="icon-btn" style="color:#94a3b8;" onclick="clearTime('habitFromInput','habitToInput')">مسح</button>
+            </div>
+            <details class="icon-details">
+                <summary>🎨 أيقونة العادة ولونها (اختياري)</summary>
+                <div class="icon-picker" id="addIconPicker"></div>
+            </details>
+            <div class="habits-layout">
+                <div class="habits-names">
+                    <table class="habits-table names-table" id="habitsNamesTable"></table>
+                </div>
+                <div class="habits-scroll" id="habitsScrollBox">
+                    <table class="habits-table" id="habitsTable"></table>
+                </div>
             </div>
         </div>
 
@@ -513,6 +565,13 @@
         <input type="number" id="editHabitGoal" class="dark-input" min="1" max="31" placeholder="الهدف الشهري">
         <input type="number" id="editHabitTimes" class="dark-input" min="1" max="20" placeholder="عدد المرات في اليوم (مثال: 3 لتر)">
         <div class="days-picker" id="editDaysPicker"></div>
+        <div class="time-row">
+            <span class="lbl">🕒 الوقت (اختياري):</span>
+            <label>من <input type="time" id="editHabitFrom" class="dark-input time-input"></label>
+            <label>إلى <input type="time" id="editHabitTo" class="dark-input time-input"></label>
+            <button type="button" class="icon-btn" style="color:#94a3b8;" onclick="clearTime('editHabitFrom','editHabitTo')">مسح</button>
+        </div>
+        <div class="icon-picker" id="editIconPicker"></div>
         <div class="modal-actions">
             <button type="button" class="btn-action" onclick="saveHabitEdit()">حفظ</button>
             <button type="button" class="btn-action" style="background:#334155;" onclick="closeHabitModal()">إلغاء</button>
@@ -710,7 +769,7 @@
         document.getElementById('todayTitle').innerText = `${dayNames[dt.getDay()]} ${realDay} ${arabicMonths[realMonth - 1]} ${realYear}`;
         box.innerHTML = store.habits.filter(h => habitDays(h).includes(dt.getDay())).map(h => {
             const n = getCount(h, key), t = h.times || 1, ok = n >= t, sk = streak(h);
-            return `<button type="button" onclick="toggleHabit(${h.id}, ${realDay}, '${realYM}')" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px;margin-bottom:8px;border-radius:12px;border:1px solid ${ok ? '#22c55e' : 'var(--border-color)'};background:${ok ? 'rgba(34,197,94,.18)' : 'var(--bg-panel)'};color:#fff;font-size:1rem;font-weight:800;cursor:pointer;"><span>${ok ? '✓ ' : ''}${h.name}</span><span>${t > 1 ? n + ' / ' + t : (sk ? '🔥' + sk : '')}</span></button>`;
+            return `<button type="button" onclick="toggleHabit(${h.id}, ${realDay}, '${realYM}')" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px;margin-bottom:8px;border-radius:12px;border:1px solid ${ok ? '#22c55e' : 'var(--border-color)'};background:${ok ? 'rgba(34,197,94,.18)' : 'var(--bg-panel)'};color:#fff;font-size:1rem;font-weight:800;cursor:pointer;"><span>${ok ? '✓ ' : ''}${h.name}${timeLabel(h) ? `<br><small style="color:#fde68a;font-weight:700;">🕒 ${timeLabel(h)}</small>` : ''}</span><span>${t > 1 ? n + ' / ' + t : (sk ? '🔥' + sk : '')}</span></button>`;
         }).join('') || '<small>لا توجد عادات مجدولة اليوم</small>';
         const tl = weekTasks(weekKey(new Date()))[(dt.getDay() + 1) % 7];
         document.getElementById('todayTasks').innerHTML = tl.map(t =>
@@ -970,7 +1029,7 @@
         document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
         document.getElementById(id).classList.add('active');
         btn.classList.add('active');
-        if (id === 'habits') scrollToTodayColumn('habitsScrollBox');
+        if (id === 'habits') { syncHabitRows(); scrollToTodayColumn('habitsScrollBox'); setTimeout(syncHabitRows, 80); }
         if (id === 'sleep') scrollToTodayColumn('sleepScrollBox');
         if (id === 'report') showReport(reportKind);
         setTimeout(drawAllCanvases, 30);
@@ -1045,6 +1104,68 @@
         document.querySelectorAll(`#${id} .day-chip[data-dow]`).forEach(e => e.classList.add('on'));
     }
 
+    // ===== وقت العادة (اختياري) =====
+    function fmtTime(t) {
+        if (!t) return '';
+        const [H, M] = t.split(':').map(Number);
+        return `${H % 12 || 12}:${pad2(M)} ${H >= 12 ? 'م' : 'ص'}`;
+    }
+    function timeLabel(h) {
+        if (h.from && h.to) return `من ${fmtTime(h.from)} إلى ${fmtTime(h.to)}`;
+        if (h.from) return `من ${fmtTime(h.from)}`;
+        if (h.to) return `حتى ${fmtTime(h.to)}`;
+        return '';
+    }
+    function clearTime(a, b) { document.getElementById(a).value = ''; document.getElementById(b).value = ''; }
+
+    // مزامنة ارتفاع صفوف عمود العادات مع صفوف الأيام (الجدولان منفصلان)
+    function syncHabitRows() {
+        const nt = document.getElementById('habitsNamesTable'), dt = document.getElementById('habitsTable');
+        if (!nt || !dt || !nt.offsetParent || !nt.tHead || !dt.tHead) return;
+        [...nt.rows, ...dt.rows].forEach(r => r.style.height = '');
+        nt.tHead.rows[0].style.height = dt.tHead.getBoundingClientRect().height + 'px';
+        const nb = [...nt.tBodies[0].rows], db = [...dt.tBodies[0].rows];
+        nb.forEach((r, i) => {
+            if (!db[i]) return;
+            const h = Math.max(r.getBoundingClientRect().height, db[i].getBoundingClientRect().height);
+            r.style.height = h + 'px'; db[i].style.height = h + 'px';
+        });
+    }
+
+    // ===== أيقونات العادات (اختيار الرمز واللون) =====
+    const ICON_CHOICES = ['✏️','🛏️','😴','🕌','📖','📚','✍️','🏋️','🏃','🚶','🧘','💧','🥗','🍽️','🚫','📵','❤️','⭐','🎯','🧠','🌍','💊','🌙','☀️','☕','🦷','🧹','💰','📝','🎧','🤲','🌿','🔥','⏰'];
+    const ICON_COLORS = ['#7c3aed','#38bdf8','#22c55e','#f472b6','#fbbf24','#fb7185','#f97316','#94a3b8'];
+    const iconPick = {};
+
+    function firstGlyph(v) {
+        try {
+            const it = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(v)[Symbol.iterator]().next();
+            return it.value ? it.value.segment : '';
+        } catch (e) { return [...v][0] || ''; }
+    }
+    function buildIconPicker(id, icon, color) {
+        iconPick[id] = { icon: icon || '', color: color || ICON_COLORS[0] };
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.innerHTML =
+            `<div class="icon-preview-row"><span class="hicon big" data-preview></span><span style="color:#94a3b8;font-size:0.78rem;">هكذا ستظهر الأيقونة</span></div>` +
+            `<div class="icon-grid">${ICON_CHOICES.map(i => `<span class="icon-opt" data-icon="${i}" onclick="pickIcon(this)">${i}</span>`).join('')}</div>` +
+            `<input type="text" class="dark-input icon-custom" placeholder="أو اكتب/الصق أي رمز تريده" oninput="pickIconCustom(this)">` +
+            `<div class="color-row">${ICON_COLORS.map(c => `<span class="color-opt" data-color="${c}" style="background:${c}" onclick="pickColor(this)"></span>`).join('')}</div>`;
+        if (icon && !ICON_CHOICES.includes(icon)) box.querySelector('.icon-custom').value = icon;
+        syncPicker(id);
+    }
+    function syncPicker(id) {
+        const box = document.getElementById(id), s = iconPick[id], shown = s.icon || '✏️';
+        box.querySelectorAll('.icon-opt').forEach(e => e.classList.toggle('on', e.dataset.icon === shown));
+        box.querySelectorAll('.color-opt').forEach(e => e.classList.toggle('on', e.dataset.color === s.color));
+        const p = box.querySelector('[data-preview]');
+        p.textContent = shown; p.style.background = s.color + '2e'; p.style.borderColor = s.color + '99';
+    }
+    function pickIcon(el) { const box = el.closest('.icon-picker'); iconPick[box.id].icon = el.dataset.icon; box.querySelector('.icon-custom').value = ''; syncPicker(box.id); }
+    function pickColor(el) { const box = el.closest('.icon-picker'); iconPick[box.id].color = el.dataset.color; syncPicker(box.id); }
+    function pickIconCustom(inp) { const box = inp.closest('.icon-picker'), g = firstGlyph(inp.value.trim()); if (!g) return; iconPick[box.id].icon = g; syncPicker(box.id); }
+
     document.getElementById('btnAddHabit').addEventListener('click', addHabit);
     document.getElementById('habitNameInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') addHabit(); });
 
@@ -1059,10 +1180,14 @@
         const goal = Math.min(total, Math.max(1, parseInt(goalInp.value) || scheduledCount(days, currentMonth)));
         const times = Math.min(20, Math.max(1, parseInt(document.getElementById('habitTimesInput').value) || 1));
         document.getElementById('habitTimesInput').value = '';
-        store.habits.push({ id: Date.now(), name, goal, days, times, checks: {} });
+        const ip = iconPick.addIconPicker || { icon: '', color: ICON_COLORS[0] };
+        const from = document.getElementById('habitFromInput').value || '', to = document.getElementById('habitToInput').value || '';
+        clearTime('habitFromInput', 'habitToInput');
+        store.habits.push({ id: Date.now(), name, goal, days, times, from, to, icon: ip.icon, color: ip.color, checks: {} });
         nameInp.value = '';
         goalInp.value = '';
         buildChips('addDaysPicker', ALL_DAYS);
+        buildIconPicker('addIconPicker', '', ICON_COLORS[store.habits.length % 5]);
         persist();
         renderHabits();
     }
@@ -1076,7 +1201,10 @@
         document.getElementById('editHabitName').value = h.name;
         document.getElementById('editHabitGoal').value = h.goal;
         document.getElementById('editHabitTimes').value = h.times || 1;
+        document.getElementById('editHabitFrom').value = h.from || '';
+        document.getElementById('editHabitTo').value = h.to || '';
         buildChips('editDaysPicker', habitDays(h));
+        buildIconPicker('editIconPicker', h.icon, h.color || ICON_COLORS[store.habits.indexOf(h) % 5]);
         document.getElementById('habitModal').classList.add('open');
     }
 
@@ -1100,6 +1228,10 @@
         h.days = days;
         h.times = Math.min(20, Math.max(1, parseInt(document.getElementById('editHabitTimes').value) || 1));
         h.goal = Math.min(daysInMonth(currentMonth), Math.max(1, auto ? scheduledCount(days, currentMonth) : g));
+        h.from = document.getElementById('editHabitFrom').value || '';
+        h.to = document.getElementById('editHabitTo').value || '';
+        const ip = iconPick.editIconPicker;
+        if (ip) { h.icon = ip.icon; h.color = ip.color; }
         persist();
         renderHabits();
         closeHabitModal();
@@ -1126,9 +1258,10 @@
         const totalDays = daysInMonth(currentMonth);
         const [y, m] = currentMonth.split('-').map(Number);
         const table = document.getElementById('habitsTable');
+        const namesTable = document.getElementById('habitsNamesTable');
         const isCurrentYM = (currentMonth === realYM);
 
-        let weekRow = '<tr><th class="sticky-col" rowspan="3">العادات (اضغط ✏️ للتعديل)</th><th rowspan="3">الهدف</th>';
+        let weekRow = '<tr><th rowspan="3">الهدف</th>';
         [
             { label: 'الأسبوع 1', days: Math.min(7, totalDays), cls: 'w-header-1' },
             { label: 'الأسبوع 2', days: Math.max(0, Math.min(7, totalDays - 7)), cls: 'w-header-2' },
@@ -1147,7 +1280,7 @@
         }
         dayLettersRow += '</tr>'; dayNumsRow += '</tr>';
 
-        let dailyPctRow = '<tr style="background:#1c203d;"><td class="sticky-col" style="font-weight:800;color:#38bdf8;">نسبة اليوم</td><td>—</td>';
+        let dailyPctRow = '<tr style="background:#1c203d;"><td>—</td>';
         for (let d = 1; d <= totalDays; d++) {
             const pct = dayRate(currentMonth, d).pct;
             const isToday = isCurrentYM && d === realDay;
@@ -1155,7 +1288,7 @@
         }
         dailyPctRow += '<td></td><td></td><td></td></tr>';
 
-        let bodyRows = '';
+        let bodyRows = '', nameRows = '';
         const barColors = ['#7c3aed', '#38bdf8', '#22c55e', '#f472b6', '#fbbf24'];
         store.habits.forEach((h, idx) => {
             let doneCount = 0, cells = '';
@@ -1175,16 +1308,21 @@
             }
             const rate = Math.min(100, Math.round((doneCount / (h.goal || totalDays)) * 100));
             const bColor = barColors[idx % barColors.length];
-            bodyRows += `<tr>
-                <td class="sticky-col">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-                        <span onclick="editHabit(${h.id})" style="cursor:pointer;" title="اضغط للتعديل"><small style="color:#64748b;">${idx + 1}.</small> ${h.name}<br><small style="color:#64748b;font-size:0.68rem;">${daysLabel(h)}${(h.times || 1) > 1 ? ' · ' + h.times + ' مرات' : ''} ${streak(h) ? '🔥' + streak(h) : ''}</small></span>
-                        <div>
-                            <button class="icon-btn" onclick="editHabit(${h.id})" title="تعديل">✏️</button>
+            const hc = h.color || bColor, sk = streak(h), tl = timeLabel(h);
+            nameRows += `<tr><td>
+                <div class="habit-cell">
+                    <button type="button" class="hicon" onclick="editHabit(${h.id})" title="اضغط للتعديل" style="background:${hc}2e;border-color:${hc}99;">${h.icon || '✏️'}</button>
+                    <div class="habit-main">
+                        <div class="habit-title" onclick="editHabit(${h.id})"><small style="color:#64748b;">${idx + 1}.</small> ${h.name}</div>
+                        ${tl ? `<div class="habit-time">🕒 ${tl}</div>` : ''}
+                        <div class="habit-sub">
+                            <span>${daysLabel(h)}${(h.times || 1) > 1 ? ' · ' + h.times + ' مرات' : ''} ${sk ? '🔥' + sk : ''}</span>
                             <button class="icon-btn" style="color:#ef4444;" onclick="removeHabit(${h.id})" title="حذف">✕</button>
                         </div>
                     </div>
-                </td>
+                </div>
+            </td></tr>`;
+            bodyRows += `<tr>
                 <td onclick="editHabit(${h.id})" style="font-weight:700;color:#94a3b8;cursor:pointer;" title="اضغط لتعديل الهدف">${h.goal}</td>
                 ${cells}
                 <td style="font-weight:800;">${doneCount}</td>
@@ -1193,6 +1331,8 @@
             </tr>`;
         });
         table.innerHTML = `<thead>${weekRow}${dayLettersRow}${dayNumsRow}</thead><tbody>${dailyPctRow}${bodyRows}</tbody>`;
+        namesTable.innerHTML = `<thead><tr><th>العادات (اضغط على أيقونة العادة للتعديل)</th></tr></thead><tbody><tr><td class="names-pct">نسبة اليوم</td></tr>${nameRows}</tbody>`;
+        syncHabitRows();
     }
 
     document.getElementById('btnSaveSleep').addEventListener('click', saveSleep);
@@ -1482,7 +1622,7 @@
             sleepHrs.push(sl ? sl.hours : null);
             sleepQuals.push(sl ? sl.quality : null);
         }
-        
+
         const barC = document.getElementById('dailyBarCanvas');
         if (barC && barC.offsetWidth > 0) {
             barC.width = barC.offsetWidth;
@@ -1532,8 +1672,9 @@
         refreshDashboard();
     }
 
-    window.addEventListener('resize', drawAllCanvases);
+    window.addEventListener('resize', () => { drawAllCanvases(); syncHabitRows(); });
     buildChips('addDaysPicker', ALL_DAYS);
+    buildIconPicker('addIconPicker', '', ICON_COLORS[store.habits.length % 5]);
     renderAll();
 </script>
 </body>
