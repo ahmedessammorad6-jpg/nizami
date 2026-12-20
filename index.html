@@ -200,6 +200,17 @@
             border-radius: 4px;
         }
 
+        /* أيام العادة + نافذة التعديل */
+        .days-picker { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+        .days-picker .lbl { color: var(--text-muted); font-size: 0.82rem; font-weight: 700; }
+        .day-chip { background: var(--bg-panel); border: 1px solid var(--border-color); color: var(--text-muted); padding: 6px 11px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; font-weight: 700; user-select: none; }
+        .day-chip.on { background: var(--w1-color); border-color: var(--w1-color); color: #fff; }
+        .day-chip.all { border-style: dashed; }
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+        .modal-bg.open { display: flex; }
+        .modal-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 18px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+        .modal-actions { display: flex; gap: 8px; }
+
         /* العادات */
         .habits-scroll {
             overflow-x: auto;
@@ -264,6 +275,11 @@
         .check-cell.checked.w4 .check-box-ui { background: var(--w4-color); border-color: var(--w4-color); color: #0f1123; }
         .check-cell.checked.w5 .check-box-ui { background: var(--w5-color); border-color: var(--w5-color); color: #0f1123; }
 
+        /* يوم خارج أيام العادة */
+        .off-cell { opacity: 0.5; }
+        .off-cell.empty { background: repeating-linear-gradient(45deg, #1a1d38, #1a1d38 4px, #14172b 4px, #14172b 8px); cursor: default; }
+        .off-cell.empty .check-box-ui { border-color: transparent; }
+
         .mini-bar { width: 65px; height: 10px; background: #25294a; border-radius: 4px; overflow: hidden; margin: auto; }
         .mini-bar-fill { height: 100%; }
 
@@ -311,12 +327,15 @@
         }
         .kpi-item .num { font-size: 1.5rem; font-weight: 900; }
         .kpi-item .lbl { font-size: 0.75rem; color: var(--text-muted); margin-top: 3px; }
+        .kpi-item .sub { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
         .dash-charts-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; }
         @media (max-width: 768px) { .dash-charts-grid { grid-template-columns: 1fr; } }
         .chart-panel { background: #14172b; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; }
         .chart-panel h4 { font-size: 0.9rem; margin-bottom: 10px; color: #e2e8f0; }
         canvas { width: 100%; display: block; }
-    </style>
+            .heat { display:flex; flex-wrap:wrap; gap:3px; }
+        .heat i { width:11px; height:11px; border-radius:2px; display:block; }
+</style>
 </head>
 <body>
 
@@ -336,7 +355,8 @@
     </div>
 
     <div class="nav-tabs">
-        <button class="active" onclick="openTab('dashboard', this)">لوحة التحكم</button>
+        <button class="active" onclick="openTab('today', this)">اليوم</button>
+        <button onclick="openTab('dashboard', this)">لوحة التحكم</button>
         <button onclick="openTab('habits', this)">العادات</button>
         <button onclick="openTab('sleep', this)">النوم</button>
         <button onclick="openTab('tasks', this)">مهام الأسبوع</button>
@@ -349,14 +369,28 @@
     </div>
 
     <div class="content">
-        <div id="dashboard" class="section active">
+        <div id="today" class="section active">
+            <div class="week-banner"><span id="todayTitle"></span><span>اليوم</span></div>
+            <div class="chart-panel" style="margin-bottom:14px;"><h4>عادات اليوم</h4><div id="todayHabits"></div></div>
+            <div class="chart-panel" style="margin-bottom:14px;"><h4>مهام اليوم</h4><div id="todayTasks"></div></div>
+            <div class="chart-panel" style="margin-bottom:14px;"><h4>نومك <small id="todaySleepNote" style="color:#64748b;"></small></h4>
+                <div class="add-bar" style="margin:0;">
+                    <input type="number" id="todaySleepHrs" class="dark-input" step="0.5" min="0" max="24" placeholder="ساعات النوم">
+                    <input type="number" id="todaySleepQ" class="dark-input" min="1" max="10" placeholder="الجودة (1-10)">
+                    <button type="button" class="btn-action" onclick="saveTodaySleep()">حفظ</button>
+                </div>
+            </div>
+            <button type="button" class="btn-action" onclick="gotoTab('habits')">فتح الجدول الشهري الكامل</button>
+        </div>
+
+        <div id="dashboard" class="section">
             <div class="kpi-strip">
-                <div class="kpi-item"><div class="num" style="color:#a78bfa;" id="kpiHabitPct">0%</div><div class="lbl">نسبة العادات (حتى اليوم)</div></div>
+                <div class="kpi-item"><div class="num" style="color:#a78bfa;" id="kpiHabitPct">0%</div><div class="lbl">نسبة العادات (من بداية السنة)</div></div>
                 <div class="kpi-item"><div class="num" style="color:#34d399;font-size:1.05rem;" id="kpiBestHabit">—</div><div class="lbl">أحسن عادة</div></div>
                 <div class="kpi-item"><div class="num" style="color:#38bdf8;" id="kpiAvgSleep">0.0</div><div class="lbl">متوسط النوم</div></div>
-                <div class="kpi-item"><div class="num" style="color:#4ade80;" id="kpiDoneHabits">0</div><div class="lbl">عادات اتعملت</div></div>
-                <div class="kpi-item"><div class="num" style="color:#fb7185;" id="kpiMissedHabits">0</div><div class="lbl">فات (حتى اليوم)</div></div>
-                <div class="kpi-item"><div class="num" style="color:#fbbf24;" id="kpiDoneTasks">0</div><div class="lbl">مهام خلصت</div></div>
+                <div class="kpi-item"><div class="num" style="color:#4ade80;" id="kpiDoneHabits">0</div><div class="lbl">عادات اتعملت (السنة)</div></div>
+                <div class="kpi-item"><div class="num" style="color:#fb7185;" id="kpiCompare">—</div><div class="lbl">مقارنة بالشهر الماضي</div></div>
+                <div class="kpi-item"><div class="num" style="color:#fbbf24;" id="kpiDoneTasks">0</div><div class="lbl">مهام خلصت (هذا الأسبوع)</div></div>
                 <div class="kpi-item"><div class="num" style="color:#f472b6;" id="kpiGoalsPct">0%</div><div class="lbl">تقدم الأهداف</div></div>
             </div>
 
@@ -366,8 +400,12 @@
                     <canvas id="dailyBarCanvas" height="190"></canvas>
                 </div>
                 <div class="chart-panel">
-                    <h4>اتعمل مقابل فات</h4>
-                    <canvas id="donutCanvas" height="190"></canvas>
+                    <h4>سلسلة الالتزام 🔥</h4>
+                    <div id="streakList"></div>
+                </div>
+                <div class="chart-panel" style="grid-column:1/-1;">
+                    <h4>خريطة السنة</h4>
+                    <div id="heatmap" class="heat"></div>
                 </div>
             </div>
         </div>
@@ -376,8 +414,10 @@
             <div class="add-bar">
                 <input type="text" id="habitNameInput" class="dark-input" placeholder="اكتب اسم العادة الجديدة هنا...">
                 <input type="number" id="habitGoalInput" class="dark-input" style="max-width:130px;" placeholder="الهدف (اختياري)" min="1" max="31">
+                <input type="number" id="habitTimesInput" class="dark-input" style="max-width:110px;" placeholder="مرات/يوم" min="1" max="20">
                 <button type="button" class="btn-action" id="btnAddHabit">+ إضافة عادة</button>
             </div>
+            <div class="days-picker" id="addDaysPicker"></div>
             <div class="habits-scroll" id="habitsScrollBox">
                 <table class="habits-table" id="habitsTable"></table>
             </div>
@@ -408,6 +448,13 @@
                 <input type="text" id="taskTextInput" class="dark-input" placeholder="اكتب المهمة...">
                 <button type="button" class="btn-action" id="btnAddTask">+ إضافة مهمة</button>
             </div>
+            <div class="add-bar" style="align-items:center;">
+                <button type="button" class="btn-action" onclick="shiftWeek(-1)">الأسبوع السابق</button>
+                <button type="button" class="btn-action" style="background:#334155;" onclick="shiftWeek(0)">هذا الأسبوع</button>
+                <button type="button" class="btn-action" onclick="shiftWeek(1)">الأسبوع القادم</button>
+                <span id="weekRangeLabel" style="font-weight:800;color:var(--yellow-accent);"></span>
+                <button type="button" class="btn-action" style="background:#f59e0b;color:#111322;" onclick="carryOver()">نقل غير المكتمل من الأسبوع السابق</button>
+            </div>
             <div class="week-banner">
                 <span>مهام الأسبوع</span>
                 <span id="weekSummaryText">اتعمل 0 من 0</span>
@@ -421,6 +468,21 @@
                 <button type="button" class="btn-action" id="btnAddGoal">+ إضافة هدف</button>
             </div>
             <div class="goals-grid" id="goalsGrid"></div>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة تعديل العادة -->
+<div class="modal-bg" id="habitModal">
+    <div class="modal-box">
+        <h4>تعديل العادة</h4>
+        <input type="text" id="editHabitName" class="dark-input" placeholder="اسم العادة">
+        <input type="number" id="editHabitGoal" class="dark-input" min="1" max="31" placeholder="الهدف الشهري">
+        <input type="number" id="editHabitTimes" class="dark-input" min="1" max="20" placeholder="عدد المرات في اليوم (مثال: 3 لتر)">
+        <div class="days-picker" id="editDaysPicker"></div>
+        <div class="modal-actions">
+            <button type="button" class="btn-action" onclick="saveHabitEdit()">حفظ</button>
+            <button type="button" class="btn-action" style="background:#334155;" onclick="closeHabitModal()">إلغاء</button>
         </div>
     </div>
 </div>
@@ -461,6 +523,11 @@
     ];
     const arabicDayLetters = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
 
+    // أيام الأسبوع بترقيم JavaScript (0 = الأحد ... 6 = السبت)، مرتّبة من السبت
+    const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+    const weekOrder = [6, 0, 1, 2, 3, 4, 5];
+    const dayNames = { 6: 'السبت', 0: 'الأحد', 1: 'الإثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة' };
+
     const now = new Date();
     const realYear = now.getFullYear();
     const realMonth = now.getMonth() + 1;
@@ -499,6 +566,146 @@
         }]
     };
 
+    // ===== أسابيع بتواريخ حقيقية (الأسبوع يبدأ السبت) =====
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function weekStart(d) {
+        const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        x.setDate(x.getDate() - (x.getDay() + 1) % 7);
+        return x;
+    }
+    function weekKey(d) { const s = weekStart(d); return `${s.getFullYear()}-${pad2(s.getMonth() + 1)}-${pad2(s.getDate())}`; }
+    if (!store.weeks) {
+        store.weeks = {};
+        if (store.tasks) store.weeks[weekKey(new Date())] = store.tasks; // نقل مهامك الحالية لهذا الأسبوع
+        delete store.tasks;
+    }
+    function weekTasks(key) { return store.weeks[key] || (store.weeks[key] = [[], [], [], [], [], [], []]); }
+    let viewWeek = weekStart(new Date());
+    function curTasks() { return weekTasks(weekKey(viewWeek)); }
+    function dateOf(i) { const d = new Date(viewWeek); d.setDate(d.getDate() + i); return `${d.getDate()}/${d.getMonth() + 1}`; }
+    function weekRangeText() { return `${dateOf(0)} ← ${dateOf(6)}`; }
+    function shiftWeek(n) {
+        if (n === 0) viewWeek = weekStart(new Date()); else viewWeek.setDate(viewWeek.getDate() + 7 * n);
+        renderWeekTasks();
+    }
+    function carryOver() {
+        const prev = new Date(viewWeek); prev.setDate(prev.getDate() - 7);
+        const p = weekTasks(weekKey(prev)), c = curTasks();
+        let n = 0;
+        p.forEach((list, i) => { const left = list.filter(t => !t.done); n += left.length; c[i].push(...left); p[i] = list.filter(t => t.done); });
+        if (!n) { alert('لا توجد مهام غير مكتملة في الأسبوع السابق'); return; }
+        persist();
+        renderWeekTasks();
+    }
+
+    // ===== عدّ مرات العادة (مثل 3 لتر ماء) + السلسلة + المقارنة + الصوت =====
+    function getCount(h, key) { const v = h.checks[key]; return typeof v === 'number' ? v : (v ? (h.times || 1) : 0); }
+    function isDone(h, key) { return getCount(h, key) >= (h.times || 1); }
+
+    // أيام متتالية التزمت فيها؛ أيام الراحة (خارج جدول العادة) لا تكسر السلسلة، واليوم غير المنجز بعد لا يكسرها
+    function streak(h) {
+        const days = habitDays(h);
+        let n = 0, dt = new Date(realYear, realMonth - 1, realDay);
+        for (let i = 0; i < 400; i++, dt.setDate(dt.getDate() - 1)) {
+            if (!days.includes(dt.getDay())) continue;
+            const key = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${dt.getDate()}`;
+            if (isDone(h, key)) n++; else if (i > 0) break;
+        }
+        return n;
+    }
+
+    function monthRate(y, m) {
+        const today = new Date(realYear, realMonth - 1, realDay);
+        let done = 0, due = 0;
+        for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+            const dt = new Date(y, m - 1, d);
+            if (dt > today) break;
+            store.habits.forEach(h => {
+                if (habitDays(h).includes(dt.getDay())) { due++; if (isDone(h, `${y}-${pad2(m)}-${d}`)) done++; }
+            });
+        }
+        return due ? done / due * 100 : null;
+    }
+    function compareText() {
+        const [y, m] = currentMonth.split('-').map(Number);
+        const a = monthRate(y, m), b = monthRate(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1);
+        if (a === null || b === null) return '—';
+        const diff = Math.round(a - b);
+        return (diff > 0 ? '+' : '') + diff + '%';
+    }
+
+    let actx;
+    function tick(big) {
+        try {
+            actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+            (big ? [660, 880, 1175] : [880]).forEach((f, i) => {
+                const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.12;
+                o.type = 'sine'; o.frequency.value = f;
+                g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+                o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.16);
+            });
+        } catch (e) {}
+    }
+
+    function renderStreaks() {
+        document.getElementById('streakList').innerHTML = store.habits.map(h =>
+            `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #25294a;font-size:0.85rem;"><span>${h.name}</span><b>🔥 ${streak(h)}</b></div>`
+        ).join('') || '<small>لا توجد عادات</small>';
+    }
+
+    function renderHeat() {
+        const y = parseInt(currentMonth), today = new Date(realYear, realMonth - 1, realDay);
+        let html = '';
+        for (let m = 1; m <= 12; m++) {
+            for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+                const future = new Date(y, m - 1, d) > today;
+                const pc = future ? 0 : dayRate(`${y}-${pad2(m)}`, d).pct;
+                const bg = future ? '#1a1d38' : (pc ? 'rgba(34,197,94,' + (0.2 + pc / 125) + ')' : '#25294a');
+                html += `<i title="${d}/${m}: ${pc}%" style="background:${bg}"></i>`;
+            }
+        }
+        document.getElementById('heatmap').innerHTML = html;
+    }
+
+    // ===== شاشة اليوم =====
+    function gotoTab(id) { openTab(id, document.querySelector(`.nav-tabs button[onclick*="'${id}'"]`)); }
+
+    function renderToday() {
+        const box = document.getElementById('todayHabits');
+        if (!box) return;
+        const dt = new Date(realYear, realMonth - 1, realDay), key = `${realYM}-${realDay}`;
+        document.getElementById('todayTitle').innerText = `${dayNames[dt.getDay()]} ${realDay} ${arabicMonths[realMonth - 1]} ${realYear}`;
+        box.innerHTML = store.habits.filter(h => habitDays(h).includes(dt.getDay())).map(h => {
+            const n = getCount(h, key), t = h.times || 1, ok = n >= t, sk = streak(h);
+            return `<button type="button" onclick="toggleHabit(${h.id}, ${realDay}, '${realYM}')" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px;margin-bottom:8px;border-radius:12px;border:1px solid ${ok ? '#22c55e' : 'var(--border-color)'};background:${ok ? 'rgba(34,197,94,.18)' : 'var(--bg-panel)'};color:#fff;font-size:1rem;font-weight:800;cursor:pointer;"><span>${ok ? '✓ ' : ''}${h.name}</span><span>${t > 1 ? n + ' / ' + t : (sk ? '🔥' + sk : '')}</span></button>`;
+        }).join('') || '<small>لا توجد عادات مجدولة اليوم</small>';
+        const tl = weekTasks(weekKey(new Date()))[(dt.getDay() + 1) % 7];
+        document.getElementById('todayTasks').innerHTML = tl.map(t =>
+            `<label style="display:flex;gap:8px;padding:8px 0;"><input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodayTask(${t.id})"><span>${t.text}</span></label>`
+        ).join('') || '<small>لا توجد مهام اليوم</small>';
+        const sl = store.sleep[key];
+        document.getElementById('todaySleepNote').innerText = sl ? `(مسجّل: ${sl.hours} ساعة)` : '';
+    }
+
+    function toggleTodayTask(id) {
+        const l = weekTasks(weekKey(new Date()))[(new Date().getDay() + 1) % 7], t = l.find(x => x.id === id);
+        if (!t) return;
+        t.done = !t.done;
+        if (t.done) tick(l.every(x => x.done));
+        persist();
+        renderWeekTasks();
+    }
+
+    function saveTodaySleep() {
+        const hrs = parseFloat(document.getElementById('todaySleepHrs').value), q = parseInt(document.getElementById('todaySleepQ').value);
+        if (isNaN(hrs)) { document.getElementById('todaySleepHrs').focus(); return; }
+        store.sleep[`${realYM}-${realDay}`] = { hours: Math.min(24, Math.max(0, hrs)), quality: isNaN(q) ? 7 : Math.min(10, Math.max(1, q)) };
+        document.getElementById('todaySleepHrs').value = '';
+        document.getElementById('todaySleepQ').value = '';
+        persist();
+        renderSleepTable();
+    }
+
     function persist() {
         localStorage.setItem('nizami_v4_data', JSON.stringify(store));
         refreshDashboard();
@@ -514,13 +721,6 @@
     function daysInMonth(ym) {
         const [y, m] = ym.split('-').map(Number);
         return new Date(y, m, 0).getDate();
-    }
-
-    function getElapsedDaysInSelectedMonth() {
-        const total = daysInMonth(currentMonth);
-        if (currentMonth === realYM) return Math.min(realDay, total);
-        if (currentMonth < realYM) return total;
-        return 1;
     }
 
     function openTab(id, btn) {
@@ -544,6 +744,64 @@
         }, 60);
     }
 
+    // ===== أيام كل عادة + إحصاءات السنة =====
+    // العادة القديمة بدون days تُعامل كأنها كل يوم
+    function habitDays(h) { return (h.days && h.days.length) ? h.days : ALL_DAYS; }
+
+    function daysLabel(h) {
+        const d = habitDays(h);
+        return d.length === 7 ? 'كل يوم' : weekOrder.filter(x => d.includes(x)).map(x => dayNames[x]).join('، ');
+    }
+
+    function scheduledCount(days, ym) {
+        const [y, m] = ym.split('-').map(Number);
+        let c = 0;
+        for (let d = 1; d <= daysInMonth(ym); d++) if (days.includes(new Date(y, m - 1, d).getDay())) c++;
+        return c;
+    }
+
+    // نسبة إنجاز يوم معيّن من العادات المجدولة في ذلك اليوم فقط
+    function dayRate(ym, d) {
+        const [y, m] = ym.split('-').map(Number);
+        const dow = new Date(y, m - 1, d).getDay();
+        let sched = 0, done = 0;
+        store.habits.forEach(h => {
+            if (habitDays(h).includes(dow)) { sched++; if (isDone(h, `${ym}-${d}`)) done++; }
+        });
+        return { pct: sched ? Math.round(done / sched * 100) : 0 };
+    }
+
+    // إحصاءات العادات من 1 يناير حتى اليوم
+    function habitStats() {
+        const y = parseInt(currentMonth);
+        const today = new Date(realYear, realMonth - 1, realDay);
+        const per = store.habits.map(h => ({ name: h.name, done: 0, due: 0 }));
+        let done = 0, due = 0;
+        for (let dt = new Date(y, 0, 1); dt <= today && dt.getFullYear() === y; dt.setDate(dt.getDate() + 1)) {
+            const key = `${y}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getDate()}`;
+            store.habits.forEach((h, i) => {
+                const on = isDone(h, key);
+                if (on) { done++; per[i].done++; }
+                if (habitDays(h).includes(dt.getDay())) {
+                    due++; per[i].due++;
+                }
+            });
+        }
+        return { done, due, per, year: y, pct: due ? Math.min(100, Math.round(done / due * 100)) : 0 };
+    }
+
+    function buildChips(id, sel) {
+        document.getElementById(id).innerHTML = '<span class="lbl">أيام العادة:</span>' +
+            weekOrder.map(d => `<span class="day-chip ${sel.includes(d) ? 'on' : ''}" data-dow="${d}" onclick="this.classList.toggle('on')">${dayNames[d]}</span>`).join('') +
+            `<span class="day-chip all" onclick="selectAllChips('${id}')">الكل</span>`;
+    }
+    function readChips(id) {
+        return [...document.querySelectorAll(`#${id} .day-chip.on`)].map(e => +e.dataset.dow);
+    }
+    function selectAllChips(id) {
+        document.querySelectorAll(`#${id} .day-chip[data-dow]`).forEach(e => e.classList.add('on'));
+    }
+
     document.getElementById('btnAddHabit').addEventListener('click', addHabit);
     document.getElementById('habitNameInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') addHabit(); });
 
@@ -552,33 +810,64 @@
         const goalInp = document.getElementById('habitGoalInput');
         const name = nameInp.value.trim();
         if (!name) { nameInp.focus(); return; }
+        const days = readChips('addDaysPicker');
+        if (!days.length) { alert('اختر يومًا واحدًا على الأقل'); return; }
         const total = daysInMonth(currentMonth);
-        const goal = Math.min(total, Math.max(1, parseInt(goalInp.value) || total));
-        store.habits.push({ id: Date.now(), name, goal, checks: {} });
+        const goal = Math.min(total, Math.max(1, parseInt(goalInp.value) || scheduledCount(days, currentMonth)));
+        const times = Math.min(20, Math.max(1, parseInt(document.getElementById('habitTimesInput').value) || 1));
+        document.getElementById('habitTimesInput').value = '';
+        store.habits.push({ id: Date.now(), name, goal, days, times, checks: {} });
         nameInp.value = '';
         goalInp.value = '';
+        buildChips('addDaysPicker', ALL_DAYS);
         persist();
         renderHabits();
     }
+
+    let editingId = null;
 
     function editHabit(id) {
         const h = store.habits.find(x => x.id === id);
         if (!h) return;
-        const newName = prompt('تعديل اسم العادة:', h.name);
-        if (newName !== null && newName.trim() !== '') h.name = newName.trim();
-        const newGoal = prompt(`تعديل الهدف الشهري (من 1 إلى ${daysInMonth(currentMonth)}):`, h.goal);
-        if (newGoal !== null && !isNaN(parseInt(newGoal))) {
-            h.goal = Math.min(daysInMonth(currentMonth), Math.max(1, parseInt(newGoal)));
-        }
-        persist();
-        renderHabits();
+        editingId = id;
+        document.getElementById('editHabitName').value = h.name;
+        document.getElementById('editHabitGoal').value = h.goal;
+        document.getElementById('editHabitTimes').value = h.times || 1;
+        buildChips('editDaysPicker', habitDays(h));
+        document.getElementById('habitModal').classList.add('open');
     }
 
-    function toggleHabit(id, day) {
-        const key = `${currentMonth}-${day}`;
+    function closeHabitModal() {
+        document.getElementById('habitModal').classList.remove('open');
+    }
+
+    function saveHabitEdit() {
+        const h = store.habits.find(x => x.id === editingId);
+        if (!h) return closeHabitModal();
+        const name = document.getElementById('editHabitName').value.trim();
+        const days = readChips('editDaysPicker');
+        if (!name) return;
+        if (!days.length) { alert('اختر يومًا واحدًا على الأقل'); return; }
+        const old = habitDays(h);
+        const g = parseInt(document.getElementById('editHabitGoal').value);
+        const daysChanged = days.length !== old.length || days.some(x => !old.includes(x));
+        // لو تغيّرت الأيام ولم يُغيَّر الهدف، يُحسب الهدف تلقائيًا من عدد الأيام المجدولة في الشهر
+        const auto = isNaN(g) || (daysChanged && g === h.goal);
+        h.name = name;
+        h.days = days;
+        h.times = Math.min(20, Math.max(1, parseInt(document.getElementById('editHabitTimes').value) || 1));
+        h.goal = Math.min(daysInMonth(currentMonth), Math.max(1, auto ? scheduledCount(days, currentMonth) : g));
+        persist();
+        renderHabits();
+        closeHabitModal();
+    }
+
+    function toggleHabit(id, day, ym = currentMonth) {
         const h = store.habits.find(x => x.id === id);
         if (!h) return;
-        h.checks[key] = !h.checks[key];
+        const key = `${ym}-${day}`, n = getCount(h, key), t = h.times || 1;
+        h.checks[key] = n >= t ? 0 : n + 1;
+        if (h.checks[key]) tick(h.checks[key] >= t && dayRate(ym, day).pct === 100);
         persist();
         renderHabits();
     }
@@ -617,9 +906,7 @@
 
         let dailyPctRow = '<tr style="background:#1c203d;"><td class="sticky-col" style="font-weight:800;color:#38bdf8;">نسبة اليوم</td><td>—</td>';
         for (let d = 1; d <= totalDays; d++) {
-            let doneToday = 0;
-            store.habits.forEach(h => { if (h.checks[`${currentMonth}-${d}`]) doneToday++; });
-            const pct = store.habits.length ? Math.round((doneToday / store.habits.length) * 100) : 0;
+            const pct = dayRate(currentMonth, d).pct;
             const isToday = isCurrentYM && d === realDay;
             dailyPctRow += `<td class="${isToday ? 'today-cell' : ''}" style="font-size:0.72rem;color:#cbd5e1;">${pct}%</td>`;
         }
@@ -629,13 +916,18 @@
         const barColors = ['#7c3aed', '#38bdf8', '#22c55e', '#f472b6', '#fbbf24'];
         store.habits.forEach((h, idx) => {
             let doneCount = 0, cells = '';
+            const days = habitDays(h);
             for (let d = 1; d <= totalDays; d++) {
-                const checked = !!h.checks[`${currentMonth}-${d}`];
+                const cnt = getCount(h, `${currentMonth}-${d}`), checked = cnt >= (h.times || 1);
                 if (checked) doneCount++;
                 const wIdx = Math.min(5, Math.ceil(d / 7));
                 const isToday = isCurrentYM && d === realDay;
-                cells += `<td class="check-cell w${wIdx} ${checked ? 'checked' : ''} ${isToday ? 'today-cell' : ''}" onclick="toggleHabit(${h.id}, ${d})">
-                    <div class="check-box-ui">${checked ? '✓' : ''}</div>
+                // يوم خارج أيام العادة: مخطّط وغير قابل للضغط (إلا لو كان عليه علامة قديمة لإلغائها)
+                const off = !days.includes(new Date(y, m - 1, d).getDay());
+                const offCls = off ? (checked ? 'off-cell' : 'off-cell empty') : '';
+                const clk = (off && !checked) ? '' : `onclick="toggleHabit(${h.id}, ${d})"`;
+                cells += `<td class="check-cell w${wIdx} ${checked ? 'checked' : ''} ${offCls} ${isToday ? 'today-cell' : ''}" ${clk}>
+                    <div class="check-box-ui" ${!checked && cnt ? 'style="color:#94a3b8"' : ''}>${checked ? '✓' : (cnt || '')}</div>
                 </td>`;
             }
             const rate = Math.min(100, Math.round((doneCount / (h.goal || totalDays)) * 100));
@@ -643,7 +935,7 @@
             bodyRows += `<tr>
                 <td class="sticky-col">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-                        <span onclick="editHabit(${h.id})" style="cursor:pointer;" title="اضغط للتعديل"><small style="color:#64748b;">${idx + 1}.</small> ${h.name}</span>
+                        <span onclick="editHabit(${h.id})" style="cursor:pointer;" title="اضغط للتعديل"><small style="color:#64748b;">${idx + 1}.</small> ${h.name}<br><small style="color:#64748b;font-size:0.68rem;">${daysLabel(h)}${(h.times || 1) > 1 ? ' · ' + h.times + ' مرات' : ''} ${streak(h) ? '🔥' + streak(h) : ''}</small></span>
                         <div>
                             <button class="icon-btn" onclick="editHabit(${h.id})" title="تعديل">✏️</button>
                             <button class="icon-btn" style="color:#ef4444;" onclick="removeHabit(${h.id})" title="حذف">✕</button>
@@ -726,14 +1018,14 @@
         const inp = document.getElementById('taskTextInput');
         const text = inp.value.trim();
         if (!text) { inp.focus(); return; }
-        store.tasks[dayIdx].push({ id: Date.now(), text, done: false });
+        curTasks()[dayIdx].push({ id: Date.now(), text, done: false });
         inp.value = '';
         persist();
         renderWeekTasks();
     }
 
     function editTask(dayIdx, id) {
-        const t = store.tasks[dayIdx].find(x => x.id === id);
+        const t = curTasks()[dayIdx].find(x => x.id === id);
         if (!t) return;
         const newText = prompt('تعديل المهمة:', t.text);
         if (newText !== null && newText.trim() !== '') {
@@ -744,15 +1036,16 @@
     }
 
     function toggleTask(dayIdx, id) {
-        const t = store.tasks[dayIdx].find(x => x.id === id);
+        const t = curTasks()[dayIdx].find(x => x.id === id);
         if (!t) return;
         t.done = !t.done;
+        if (t.done) tick(curTasks()[dayIdx].every(x => x.done));
         persist();
         renderWeekTasks();
     }
 
     function deleteTask(dayIdx, id) {
-        store.tasks[dayIdx] = store.tasks[dayIdx].filter(x => x.id !== id);
+        curTasks()[dayIdx] = curTasks()[dayIdx].filter(x => x.id !== id);
         persist();
         renderWeekTasks();
     }
@@ -763,7 +1056,7 @@
         let totalAll = 0, doneAll = 0;
 
         weekDaysInfo.forEach((dayObj, idx) => {
-            const list = store.tasks[idx] || [];
+            const list = curTasks()[idx] || [];
             const done = list.filter(t => t.done).length;
             const rem = list.length - done;
             totalAll += list.length; doneAll += done;
@@ -783,7 +1076,7 @@
             });
 
             container.innerHTML += `<div class="day-col">
-                <div class="day-col-header" style="background:${dayObj.color};color:${idx === 1 || idx === 2 || idx === 3 ? '#0f1123' : 'white'};">${dayObj.name}</div>
+                <div class="day-col-header" style="background:${dayObj.color};color:${idx === 1 || idx === 2 || idx === 3 ? '#0f1123' : 'white'};">${dayObj.name} <small>${dateOf(idx)}</small></div>
                 <div class="ring-wrap">
                     <svg class="ring-svg"><circle cx="40" cy="40" r="${radius}" stroke="#25294a" stroke-width="8" fill="none"/><circle cx="40" cy="40" r="${radius}" stroke="${dayObj.color}" stroke-width="8" fill="none" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"/></svg>
                     <span class="ring-text">${pct}%</span>
@@ -795,6 +1088,7 @@
                 </div>
             </div>`;
         });
+        document.getElementById('weekRangeLabel').innerText = weekRangeText();
         document.getElementById('weekSummaryText').innerText = `اتعمل ${doneAll} من ${totalAll}`;
     }
 
@@ -902,19 +1196,15 @@
 
     function refreshDashboard() {
         const totalDays = daysInMonth(currentMonth);
-        const elapsedDays = getElapsedDaysInSelectedMonth();
-        let doneHabits = 0, totalPossibleUntilToday = store.habits.length * elapsedDays;
-        let bestName = '—', bestCount = -1;
+        const st = habitStats();
+        const doneHabits = st.done, habitPct = st.pct;
 
-        store.habits.forEach(h => {
-            let count = 0;
-            for (let d = 1; d <= totalDays; d++) if (h.checks[`${currentMonth}-${d}`]) count++;
-            doneHabits += count;
-            if (count > bestCount && count > 0) { bestCount = count; bestName = h.name; }
+        // أحسن عادة = أعلى نسبة التزام بالنسبة لأيامها المجدولة
+        let bestName = '—', bestRate = 0;
+        st.per.forEach(p => {
+            const r = p.due ? p.done / p.due : 0;
+            if (p.done > 0 && r > bestRate) { bestRate = r; bestName = p.name; }
         });
-
-        const missedHabits = Math.max(0, totalPossibleUntilToday - doneHabits);
-        const habitPct = totalPossibleUntilToday ? Math.min(100, Math.round((doneHabits / totalPossibleUntilToday) * 100)) : 0;
 
         let sleepSum = 0, sleepCount = 0;
         for (let d = 1; d <= totalDays; d++) {
@@ -924,7 +1214,7 @@
         const avgSleep = sleepCount ? (sleepSum / sleepCount).toFixed(1) : '0.0';
 
         let doneTasks = 0;
-        store.tasks.forEach(dayArr => dayArr.forEach(t => { if (t.done) doneTasks++; }));
+        weekTasks(weekKey(new Date())).forEach(dayArr => dayArr.forEach(t => { if (t.done) doneTasks++; }));
 
         let totalSteps = 0, doneSteps = 0;
         store.goals.forEach(g => g.steps.forEach(s => { totalSteps++; if (s.done) doneSteps++; }));
@@ -934,30 +1224,24 @@
         document.getElementById('kpiBestHabit').innerText = bestName;
         document.getElementById('kpiAvgSleep').innerText = avgSleep;
         document.getElementById('kpiDoneHabits').innerText = doneHabits;
-        document.getElementById('kpiMissedHabits').innerText = missedHabits;
+        document.getElementById('kpiCompare').innerText = compareText();
         document.getElementById('kpiDoneTasks').innerText = doneTasks;
         document.getElementById('kpiGoalsPct').innerText = `${goalsPct}%`;
+        renderStreaks(); renderHeat(); renderToday();
         drawAllCanvases();
     }
 
     function drawAllCanvases() {
         const totalDays = daysInMonth(currentMonth);
-        const elapsedDays = getElapsedDaysInSelectedMonth();
         const dailyRates = [], sleepHrs = [], sleepQuals = [];
-        let doneTotal = 0;
 
         for (let d = 1; d <= totalDays; d++) {
-            let doneDay = 0;
-            store.habits.forEach(h => { if (h.checks[`${currentMonth}-${d}`]) doneDay++; });
-            doneTotal += doneDay;
-            dailyRates.push(store.habits.length ? Math.round((doneDay / store.habits.length) * 100) : 0);
-
+            dailyRates.push(dayRate(currentMonth, d).pct);
             const sl = store.sleep[`${currentMonth}-${d}`];
             sleepHrs.push(sl ? sl.hours : null);
             sleepQuals.push(sl ? sl.quality : null);
         }
-        const missedTotal = Math.max(0, (store.habits.length * elapsedDays) - doneTotal);
-
+        
         const barC = document.getElementById('dailyBarCanvas');
         if (barC && barC.offsetWidth > 0) {
             barC.width = barC.offsetWidth;
@@ -973,26 +1257,6 @@
                     ctx.fillText(i + 1, pad + i * w, barC.height - 6);
                 }
             });
-        }
-
-        const donC = document.getElementById('donutCanvas');
-        if (donC && donC.offsetWidth > 0) {
-            donC.width = donC.offsetWidth;
-            const ctx = donC.getContext('2d');
-            ctx.clearRect(0, 0, donC.width, donC.height);
-            const cx = donC.width / 2, cy = donC.height / 2, r = Math.min(cx, cy) - 20;
-            const total = doneTotal + missedTotal || 1;
-            const doneAngle = (doneTotal / total) * Math.PI * 2;
-
-            ctx.lineWidth = 22;
-            ctx.strokeStyle = '#ef4444';
-            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-
-            ctx.strokeStyle = '#22c55e';
-            ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + doneAngle); ctx.stroke();
-
-            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(`${Math.round((doneTotal / total) * 100)}%`, cx, cy + 6);
         }
 
         const slC = document.getElementById('sleepLineCanvas');
@@ -1028,6 +1292,7 @@
     }
 
     window.addEventListener('resize', drawAllCanvases);
+    buildChips('addDaysPicker', ALL_DAYS);
     renderAll();
 </script>
 </body>
