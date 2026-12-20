@@ -14,11 +14,11 @@
             --border-color: #2d325a;
             --text-main: #ffffff;
             --text-muted: #94a3b8;
-            --w1-color: #7c3aed; /* الأسبوع 1 - بنفسجي */
-            --w2-color: #38bdf8; /* الأسبوع 2 - أزرق سماوي */
-            --w3-color: #22c55e; /* الأسبوع 3 - أخضر */
-            --w4-color: #f472b6; /* الأسبوع 4 - وردي */
-            --w5-color: #fb7185; /* الأسبوع 5 - مرجاني */
+            --w1-color: #7c3aed;
+            --w2-color: #38bdf8;
+            --w3-color: #22c55e;
+            --w4-color: #f472b6;
+            --w5-color: #fb7185;
             --yellow-accent: #fde68a;
             --green-accent: #22c55e;
             --red-accent: #ef4444;
@@ -48,7 +48,6 @@
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
         }
 
-        /* شريط النافذة العلوي كما في الصور */
         .window-bar {
             background: #13152b;
             padding: 12px 20px;
@@ -91,7 +90,6 @@
         .dot.yellow { background: #f59e0b; }
         .dot.green { background: #22c55e; }
 
-        /* شريط التنقل */
         .nav-tabs {
             display: flex;
             background: #15182e;
@@ -158,7 +156,7 @@
             to { opacity: 1; }
         }
 
-        /* ================= 1. متتبع العادات (مطابق للصور 1 و 2 و 8) ================= */
+        /* 1. متتبع العادات */
         .add-bar {
             display: flex;
             gap: 10px;
@@ -262,7 +260,7 @@
             transition: width 0.3s;
         }
 
-        /* ================= 2. متتبع النوم (مطابق للصورة 4) ================= */
+        /* 2. متتبع النوم */
         .sleep-table-wrap {
             overflow-x: auto;
             margin-bottom: 20px;
@@ -295,7 +293,7 @@
             min-width: 38px;
         }
 
-        /* ================= 3. مهام الأسبوع (مطابق للصورة 5) ================= */
+        /* 3. مهام الأسبوع */
         .week-banner {
             background: linear-gradient(90deg, var(--w3-color), var(--w1-color));
             padding: 10px 18px;
@@ -396,7 +394,7 @@
             justify-content: space-between;
         }
 
-        /* ================= 4. الأهداف والخطوات (مطابق للصورة 6) ================= */
+        /* 4. الأهداف والخطوات */
         .goals-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -444,7 +442,7 @@
             opacity: 0.6;
         }
 
-        /* ================= 5. لوحة التحكم (مطابق للصور 3 و 7) ================= */
+        /* 5. لوحة التحكم */
         .kpi-strip {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -497,7 +495,6 @@
 <body>
 
 <div class="app-window">
-    <!-- شريط النافذة العلوي -->
     <div class="window-bar">
         <div class="window-brand">
             <span class="brand-badge"></span>
@@ -510,7 +507,6 @@
         </div>
     </div>
 
-    <!-- التبويبات واختيار الشهر -->
     <div class="nav-tabs">
         <button class="active" onclick="openTab('dashboard', this)">لوحة التحكم</button>
         <button onclick="openTab('habits', this)">العادات</button>
@@ -526,7 +522,6 @@
 
     <div class="content">
 
-        <!-- 1. لوحة التحكم -->
         <div id="dashboard" class="section active">
             <div class="kpi-strip">
                 <div class="kpi-item">
@@ -573,7 +568,6 @@
             </div>
         </div>
 
-        <!-- 2. متتبع العادات -->
         <div id="habits" class="section">
             <div class="add-bar">
                 <input type="text" id="habitNameInput" class="dark-input" placeholder="اسم العادة (مثال: أصحى قبل 7، أقرأ 20 صفحة...)">
@@ -585,7 +579,6 @@
             </div>
         </div>
 
-        <!-- 3. متتبع النوم -->
         <div id="sleep" class="section">
             <div class="add-bar">
                 <select id="sleepDaySelect" class="dark-input" style="max-width: 130px;"></select>
@@ -604,7 +597,6 @@
             </div>
         </div>
 
-        <!-- 4. مهام الأسبوع -->
         <div id="tasks" class="section">
             <div class="add-bar">
                 <select id="taskDaySelect" class="dark-input" style="max-width: 150px;">
@@ -628,7 +620,6 @@
             <div class="days-columns" id="weekColumns"></div>
         </div>
 
-        <!-- 5. الأهداف والخطوات -->
         <div id="goals" class="section">
             <div class="add-bar">
                 <input type="text" id="goalTitleInput" class="dark-input" placeholder="اكتب هدفك الجديد...">
@@ -702,7 +693,7 @@
         if (id === 'dashboard' || id === 'sleep') renderAllCharts();
     }
 
-    // ================= 1. العادات =================
+    // 1. العادات
     function addHabit() {
         const name = document.getElementById('habitNameInput').value.trim();
         const goal = parseInt(document.getElementById('habitGoalInput').value) || daysInMonth(currentMonth);
@@ -737,7 +728,6 @@
         const [y, m] = currentMonth.split('-').map(Number);
         const table = document.getElementById('habitsTable');
 
-        // صف الأسابيع
         let weekRow = '<tr><th class="sticky-col" rowspan="3">العادات</th><th rowspan="3">الهدف</th>';
         const weekSpans = [
             { label: 'الأسبوع 1', days: Math.min(7, totalDays), cls: 'w-header-1' },
@@ -751,7 +741,6 @@
         });
         weekRow += '<th rowspan="3">اتعمل</th><th rowspan="3">النسبة</th><th rowspan="3">التقدم</th></tr>';
 
-        // صف حروف الأيام + أرقام الأيام
         let dayLettersRow = '<tr>';
         let dayNumsRow = '<tr>';
         for (let d = 1; d <= totalDays; d++) {
@@ -762,7 +751,6 @@
         dayLettersRow += '</tr>';
         dayNumsRow += '</tr>';
 
-        // صف نسبة اليوم
         let dailyPctRow = '<tr style="background:#1c203d;"><td class="sticky-col" style="font-weight:800;color:#38bdf8;">نسبة اليوم</td><td>—</td>';
         for (let d = 1; d <= totalDays; d++) {
             let doneToday = 0;
@@ -772,7 +760,6 @@
         }
         dailyPctRow += '<td></td><td></td><td></td></tr>';
 
-        // صفوف العادات
         let bodyRows = '';
         const barColors = ['#7c3aed', '#38bdf8', '#22c55e', '#f472b6', '#fbbf24'];
         store.habits.forEach((h, idx) => {
@@ -806,7 +793,7 @@
         table.innerHTML = `<thead>${weekRow}${dayLettersRow}${dayNumsRow}</thead><tbody>${dailyPctRow}${bodyRows}</tbody>`;
     }
 
-    // ================= 2. النوم =================
+    // 2. النوم
     function saveSleep() {
         const d = document.getElementById('sleepDaySelect').value;
         const hrs = parseFloat(document.getElementById('sleepHoursInput').value);
@@ -841,7 +828,7 @@
         document.getElementById('sleepTable').innerHTML = rowHours + rowQual;
     }
 
-    // ================= 3. مهام الأسبوع =================
+    // 3. مهام الأسبوع
     function addTask() {
         const dayIdx = parseInt(document.getElementById('taskDaySelect').value);
         const text = document.getElementById('taskTextInput').value.trim();
@@ -920,7 +907,7 @@
         document.getElementById('weekSummaryText').innerText = `اتعمل ${doneAll} من ${totalAll}`;
     }
 
-    // ================= 4. الأهداف =================
+    // 4. الأهداف
     function addGoal() {
         const title = document.getElementById('goalTitleInput').value.trim();
         if (!title) return;
@@ -991,7 +978,7 @@
         });
     }
 
-    // ================= 5. لوحة التحكم والرسوم =================
+    // 5. لوحة التحكم والرسوم
     let barChartObj = null, donutChartObj = null, sleepChartObj = null;
 
     function refreshDashboard() {
@@ -1014,7 +1001,6 @@
         const missedHabits = Math.max(0, totalPossible - doneHabits);
         const habitPct = totalPossible ? Math.round((doneHabits / totalPossible) * 100) : 0;
 
-        // النوم
         let sleepSum = 0, sleepCount = 0;
         for (let d = 1; d <= totalDays; d++) {
             const e = store.sleep[`${currentMonth}-${d}`];
@@ -1022,11 +1008,9 @@
         }
         const avgSleep = sleepCount ? (sleepSum / sleepCount).toFixed(1) : '0.0';
 
-        // المهام
         let doneTasks = 0;
         store.tasks.forEach(dayArr => dayArr.forEach(t => { if (t.done) doneTasks++; }));
 
-        // الأهداف
         let totalSteps = 0, doneSteps = 0;
         store.goals.forEach(g => g.steps.forEach(s => { totalSteps++; if (s.done) doneSteps++; }));
         const goalsPct = totalSteps ? Math.round((doneSteps / totalSteps) * 100) : 0;
@@ -1041,6 +1025,8 @@
     }
 
     function renderAllCharts() {
+        if (typeof Chart === 'undefined') return;
+
         const totalDays = daysInMonth(currentMonth);
         const labels = [], dailyRates = [], sleepHrs = [], sleepQuals = [];
         let doneTotal = 0, missedTotal = 0;
@@ -1060,7 +1046,6 @@
             sleepQuals.push(sl ? sl.quality : null);
         }
 
-        // 1. الأعمدة اليومية
         if (barChartObj) barChartObj.destroy();
         barChartObj = new Chart(document.getElementById('dailyBarChart'), {
             type: 'bar',
@@ -1081,7 +1066,6 @@
             }
         });
 
-        // 2. الدائري اتعمل مقابل فات
         if (donutChartObj) donutChartObj.destroy();
         donutChartObj = new Chart(document.getElementById('donutChart'), {
             type: 'doughnut',
@@ -1099,7 +1083,6 @@
             }
         });
 
-        // 3. منحنى النوم المزدوج
         if (sleepChartObj) sleepChartObj.destroy();
         sleepChartObj = new Chart(document.getElementById('sleepLineChart'), {
             type: 'line',
