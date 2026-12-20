@@ -365,6 +365,14 @@
         .step-add-box { padding: 10px; display: flex; gap: 6px; background: #181b34; align-items: flex-start; }
         .step-add-box textarea { padding: 6px 10px; font-size: 0.8rem; min-height: 38px; }
 
+        /* ترتيب بالضغط المطوّل + طيّ الخطوات */
+        .sortable-item { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+        .dragging { position: relative; z-index: 20; opacity: 0.93; box-shadow: 0 10px 30px rgba(0,0,0,0.6); outline: 2px solid var(--yellow-accent); transition: none; }
+        .drop-target { outline: 2px dashed var(--w1-color); }
+        body.is-sorting { touch-action: none; }
+        .sort-hint { color: #64748b; font-size: 0.78rem; margin-bottom: 10px; }
+        .expand-btn { display: block; width: 100%; background: rgba(17, 19, 34, 0.92); color: #fde68a; border: none; padding: 9px; font-weight: 800; font-size: 0.88rem; cursor: pointer; }
+
         /* لوحة التحكم */
         .kpi-strip {
             display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;
@@ -479,6 +487,7 @@
                 <summary>🎨 أيقونة العادة ولونها (اختياري)</summary>
                 <div class="icon-picker" id="addIconPicker"></div>
             </details>
+            <div class="sort-hint">💡 اضغط مطوّلًا على اسم العادة ثم حرّكها لتغيير مكانها</div>
             <div class="habits-layout">
                 <div class="habits-names">
                     <table class="habits-table names-table" id="habitsNamesTable"></table>
@@ -561,6 +570,7 @@
                 <input type="text" id="goalTitleInput" class="dark-input" placeholder="اكتب هدفك الجديد...">
                 <button type="button" class="btn-action" id="btnAddGoal">+ إضافة هدف</button>
             </div>
+            <div class="sort-hint">💡 اضغط مطوّلًا على الهدف (من عنوانه) أو على أي خطوة ثم حرّكها لتغيير مكانها</div>
             <div class="goals-grid" id="goalsGrid"></div>
         </div>
     </div>
@@ -1321,7 +1331,7 @@
             const rate = Math.min(100, Math.round((doneCount / (h.goal || totalDays)) * 100));
             const bColor = barColors[idx % barColors.length];
             const hc = h.color || bColor, sk = streak(h), tl = timeLabel(h);
-            nameRows += `<tr><td>
+            nameRows += `<tr class="sortable-item" data-hidx="${idx}"><td>
                 <div class="habit-cell">
                     <button type="button" class="hicon" onclick="editHabit(${h.id})" title="اضغط للتعديل" style="background:${hc}2e;border-color:${hc}99;">${h.icon || '✏️'}</button>
                     <div class="habit-main">
@@ -1578,13 +1588,14 @@
         const drafts = {};
         grid.querySelectorAll('textarea[id^="stepInp-"]').forEach(t => { drafts[t.id] = t.value; });
         grid.innerHTML = '';
-        store.goals.forEach(g => {
+        store.goals.forEach((g, gi) => {
             const rs = realSteps(g), total = rs.length, done = rs.filter(s => s.done).length;
             const info = goalInfo(g), pct = info.pct;
             let stepsHtml = '';
             g.steps.forEach((s, idx) => {
+                if (!g.open && idx >= COLLAPSED_COUNT) return;
                 if (s.heading) {
-                    stepsHtml += `<div class="goal-step-row heading">
+                    stepsHtml += `<div class="goal-step-row heading sortable-item" data-sidx="${idx}">
                         <span class="heading-text">${s.text}</span>
                         <div class="heading-actions">
                             <button class="icon-btn" onclick="editStep(${g.id}, ${idx})" title="تعديل">✏️</button>
@@ -1593,7 +1604,7 @@
                     </div>`;
                     return;
                 }
-                stepsHtml += `<div class="goal-step-row ${s.done ? 'done' : ''}">
+                stepsHtml += `<div class="goal-step-row sortable-item ${s.done ? 'done' : ''}" data-sidx="${idx}">
                     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;">
                         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleStep(${g.id}, ${idx})" style="accent-color:#111322;width:16px;height:16px;flex-shrink:0;">
                         <span>${s.text}</span>
@@ -1602,8 +1613,8 @@
                     <button class="icon-btn" onclick="deleteStep(${g.id}, ${idx})" title="حذف">✕</button>
                 </div>`;
             });
-            grid.innerHTML += `<div class="goal-box">
-                <div class="goal-top">
+            grid.innerHTML += `<div class="goal-box" data-gidx="${gi}">
+                <div class="goal-top sortable-item">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                         <strong onclick="editGoalTitle(${g.id})" style="cursor:pointer;">${g.title}</strong>
                         <div>
@@ -1613,7 +1624,7 @@
                     </div>
                     <div class="goal-meta"><span>${pct}%</span><span>خلصت ${done} / ${total}</span></div>${goalLinkHtml(g, info)}
                 </div>
-                <div class="goal-steps-yellow">${stepsHtml}</div>
+                <div class="goal-steps-yellow">${stepsHtml}</div>${g.steps.length > COLLAPSED_COUNT ? `<button type="button" class="expand-btn" onclick="toggleGoalOpen(${g.id})">${g.open ? '▲ تصغير' : '▼ عرض الكل (' + g.steps.length + ')'}</button>` : ''}
                 <div class="step-add-box">
                     <textarea id="stepInp-${g.id}" class="dark-input" rows="1" placeholder="أضف خطوة، أو الصق قائمة كاملة (كل سطر = خطوة)..." onkeydown="stepInputKey(event, ${g.id})" oninput="autoGrow(this)"></textarea>
                     <button type="button" class="btn-action" style="padding:6px 12px;" onclick="addStep(${g.id})">+</button>
@@ -1625,6 +1636,134 @@
             if (t && drafts[id]) { t.value = drafts[id]; autoGrow(t); }
         });
     }
+
+    // ===== طيّ/فرد خطوات الهدف =====
+    const COLLAPSED_COUNT = 3;
+    function toggleGoalOpen(id) {
+        const g = store.goals.find(x => x.id === id);
+        if (!g) return;
+        g.open = !g.open;
+        persist();
+    }
+
+    // ===== تغيير الترتيب بالضغط المطوّل (الأهداف، خطوات الهدف، العادات) =====
+    function moveItem(arr, from, to) {
+        if (from === to || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return;
+        const [x] = arr.splice(from, 1);
+        arr.splice(to, 0, x);
+    }
+
+    (function initSortable() {
+        let pending = null, drag = null, lastDrag = 0, scrollTimer = null;
+        const LONG = 450;
+        const pt = e => { const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e; return { x: t.clientX, y: t.clientY }; };
+
+        function findTarget(el) {
+            if (!el || !el.closest) return null;
+            if (el.closest('input,textarea,select')) return null;
+            let it = el.closest('.goal-step-row[data-sidx]');
+            if (it) {
+                const gb = it.closest('.goal-box[data-gidx]');
+                if (!gb) return null;
+                return { kind: 'step', el: it, group: it.parentElement, sel: '.goal-step-row[data-sidx]', key: 'sidx', gi: +gb.dataset.gidx };
+            }
+            const top = el.closest('.goal-top');
+            if (top) {
+                const gb = top.closest('.goal-box[data-gidx]');
+                if (gb) return { kind: 'goal', el: gb, group: gb.parentElement, sel: '.goal-box[data-gidx]', key: 'gidx' };
+            }
+            it = el.closest('tr[data-hidx]');
+            if (it) return { kind: 'habit', el: it, group: it.parentElement, sel: 'tr[data-hidx]', key: 'hidx' };
+            return null;
+        }
+
+        function cancelPending() { if (pending) { clearTimeout(pending.timer); pending = null; } }
+
+        function start(e) {
+            if (drag || pending) return;
+            if (e.type === 'mousedown' && e.button !== 0) return;
+            const t = findTarget(e.target);
+            if (!t) return;
+            const p = pt(e);
+            pending = { t, x: p.x, y: p.y, timer: setTimeout(begin, LONG) };
+        }
+
+        function begin() {
+            if (!pending) return;
+            const t = pending.t, y = pending.y;
+            pending = null;
+            const items = [...t.group.querySelectorAll(':scope > ' + t.sel)];
+            const rects = items.map(i => { const r = i.getBoundingClientRect(); return { top: r.top + window.scrollY, bottom: r.bottom + window.scrollY }; });
+            const from = items.indexOf(t.el);
+            if (from < 0) return;
+            drag = { t, items, rects, from, to: from, startY: y + window.scrollY, curY: y };
+            t.el.classList.add('dragging');
+            document.body.classList.add('is-sorting');
+            if (navigator.vibrate) navigator.vibrate(30);
+            scrollTimer = setInterval(autoScroll, 30);
+        }
+
+        function update() {
+            const dy = drag.curY + window.scrollY - drag.startY;
+            drag.t.el.style.transform = `translateY(${dy}px)`;
+            const r = drag.rects[drag.from], center = (r.top + r.bottom) / 2 + dy;
+            let to = drag.from;
+            drag.rects.forEach((rc, i) => { if (center >= rc.top && center <= rc.bottom) to = i; });
+            if (center < drag.rects[0].top) to = 0;
+            if (center > drag.rects[drag.rects.length - 1].bottom) to = drag.rects.length - 1;
+            drag.to = to;
+            drag.items.forEach((it, i) => it.classList.toggle('drop-target', i === to && i !== drag.from));
+        }
+
+        function autoScroll() {
+            if (!drag) return;
+            const y = drag.curY, h = window.innerHeight;
+            if (y < 80) window.scrollBy(0, -12);
+            else if (y > h - 80) window.scrollBy(0, 12);
+            else return;
+            update();
+        }
+
+        function move(e) {
+            if (pending) {
+                const p = pt(e);
+                if (Math.hypot(p.x - pending.x, p.y - pending.y) > 10) cancelPending();
+                return;
+            }
+            if (!drag) return;
+            if (e.cancelable) e.preventDefault();
+            drag.curY = pt(e).y;
+            update();
+        }
+
+        function end() {
+            cancelPending();
+            if (!drag) return;
+            clearInterval(scrollTimer);
+            const d = drag;
+            drag = null;
+            lastDrag = Date.now();
+            d.items.forEach(i => i.classList.remove('drop-target'));
+            d.t.el.classList.remove('dragging');
+            d.t.el.style.transform = '';
+            document.body.classList.remove('is-sorting');
+            if (d.to === d.from) return;
+            const fromIdx = +d.items[d.from].dataset[d.t.key], toIdx = +d.items[d.to].dataset[d.t.key];
+            if (d.t.kind === 'goal') { moveItem(store.goals, fromIdx, toIdx); persist(); }
+            else if (d.t.kind === 'step') { const g = store.goals[d.t.gi]; if (g) moveItem(g.steps, fromIdx, toIdx); persist(); }
+            else if (d.t.kind === 'habit') { moveItem(store.habits, fromIdx, toIdx); persist(); renderHabits(); }
+        }
+
+        document.addEventListener('touchstart', start, { passive: true });
+        document.addEventListener('touchmove', move, { passive: false });
+        document.addEventListener('touchend', end);
+        document.addEventListener('touchcancel', end);
+        document.addEventListener('mousedown', start);
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', end);
+        document.addEventListener('contextmenu', e => { if (pending || drag || Date.now() - lastDrag < 600) e.preventDefault(); });
+        document.addEventListener('click', e => { if (Date.now() - lastDrag < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
+    })();
 
     function refreshDashboard() {
         const totalDays = daysInMonth(currentMonth);
