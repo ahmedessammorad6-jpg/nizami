@@ -180,6 +180,8 @@
             font-size: 0.9rem;
         }
 
+        textarea.dark-input { resize: vertical; font-family: inherit; line-height: 1.5; }
+
         .btn-action {
             background: var(--w1-color);
             color: white;
@@ -355,6 +357,13 @@
         .goal-steps-yellow { background: var(--yellow-accent); color: #111322; }
         .goal-step-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid rgba(0,0,0,0.12); font-weight: 700; font-size: 0.85rem; gap: 6px; }
         .goal-step-row.done span { text-decoration: line-through; opacity: 0.6; }
+        /* عنوان مرحلة: في منتصف الشاشة وبدون تشيك بوكس */
+        .goal-step-row.heading { background: rgba(17, 19, 34, 0.9); color: #fde68a; justify-content: center; text-align: center; font-weight: 900; font-size: 0.95rem; position: relative; padding: 10px 36px; }
+        .goal-step-row.heading .heading-text { flex: 1; text-align: center; }
+        .goal-step-row.heading .icon-btn { color: #fde68a; }
+        .goal-step-row.heading .heading-actions { position: absolute; left: 6px; display: flex; }
+        .step-add-box { padding: 10px; display: flex; gap: 6px; background: #181b34; align-items: flex-start; }
+        .step-add-box textarea { padding: 6px 10px; font-size: 0.8rem; min-height: 38px; }
 
         /* لوحة التحكم */
         .kpi-strip {
@@ -895,8 +904,11 @@
         }
         return total ? Math.round(done / total * 100) : 0;
     }
+    // الخطوات الفعلية (بدون عناوين المراحل)
+    function realSteps(g) { return g.steps.filter(s => !s.heading); }
     function goalInfo(g) {
-        const total = g.steps.length, done = g.steps.filter(s => s.done).length;
+        const rs = realSteps(g);
+        const total = rs.length, done = rs.filter(s => s.done).length;
         const stepsPct = total ? Math.round(done / total * 100) : null, habitPct = habitGoalProgress(g);
         const parts = [stepsPct, habitPct].filter(v => v !== null);
         return {
@@ -1499,13 +1511,33 @@
         }
     }
 
+    // ===== إضافة خطوات متعددة بلصق نص كامل: كل سطر = خطوة بتشيك بوكس، وسطر فيه "مرحلة" = عنوان في المنتصف =====
+    function parseStepLines(raw) {
+        return raw.split(/\r?\n/)
+            .map(l => l.replace(/^[\s\u200f\u200e\u00a0]*[•●▪◦·\-\*–—■□✔✓☐]+[\s\u200f\u200e\u00a0]*/, '').trim())
+            .filter(l => l.length)
+            .map(l => l.includes('مرحلة') ? { text: l, heading: true } : { text: l, done: false });
+    }
+
     function addStep(goalId) {
         const inp = document.getElementById(`stepInp-${goalId}`);
         if (!inp || !inp.value.trim()) return;
-        store.goals.find(x => x.id === goalId).steps.push({ text: inp.value.trim(), done: false });
+        const items = parseStepLines(inp.value);
+        if (!items.length) return;
+        store.goals.find(x => x.id === goalId).steps.push(...items);
         inp.value = '';
         persist();
         renderGoals();
+    }
+
+    function stepInputKey(e, goalId) {
+        // Enter = إضافة، Shift+Enter = سطر جديد
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addStep(goalId); }
+    }
+
+    function autoGrow(el) {
+        el.style.height = 'auto';
+        el.style.height = Math.min(el.scrollHeight, 220) + 'px';
     }
 
     function editStep(goalId, sIdx) {
@@ -1542,15 +1574,28 @@
 
     function renderGoals() {
         const grid = document.getElementById('goalsGrid');
+        // حفظ النص المكتوب في خانات الإضافة حتى لا يضيع عند إعادة الرسم
+        const drafts = {};
+        grid.querySelectorAll('textarea[id^="stepInp-"]').forEach(t => { drafts[t.id] = t.value; });
         grid.innerHTML = '';
         store.goals.forEach(g => {
-            const total = g.steps.length, done = g.steps.filter(s => s.done).length;
+            const rs = realSteps(g), total = rs.length, done = rs.filter(s => s.done).length;
             const info = goalInfo(g), pct = info.pct;
             let stepsHtml = '';
             g.steps.forEach((s, idx) => {
+                if (s.heading) {
+                    stepsHtml += `<div class="goal-step-row heading">
+                        <span class="heading-text">${s.text}</span>
+                        <div class="heading-actions">
+                            <button class="icon-btn" onclick="editStep(${g.id}, ${idx})" title="تعديل">✏️</button>
+                            <button class="icon-btn" onclick="deleteStep(${g.id}, ${idx})" title="حذف">✕</button>
+                        </div>
+                    </div>`;
+                    return;
+                }
                 stepsHtml += `<div class="goal-step-row ${s.done ? 'done' : ''}">
                     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;">
-                        <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleStep(${g.id}, ${idx})" style="accent-color:#111322;width:16px;height:16px;">
+                        <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleStep(${g.id}, ${idx})" style="accent-color:#111322;width:16px;height:16px;flex-shrink:0;">
                         <span>${s.text}</span>
                     </label>
                     <button class="icon-btn" onclick="editStep(${g.id}, ${idx})" title="تعديل">✏️</button>
@@ -1569,11 +1614,15 @@
                     <div class="goal-meta"><span>${pct}%</span><span>خلصت ${done} / ${total}</span></div>${goalLinkHtml(g, info)}
                 </div>
                 <div class="goal-steps-yellow">${stepsHtml}</div>
-                <div style="padding:10px;display:flex;gap:6px;background:#181b34;">
-                    <input type="text" id="stepInp-${g.id}" class="dark-input" style="padding:6px 10px;font-size:0.8rem;" placeholder="أضف خطوة جديدة...">
+                <div class="step-add-box">
+                    <textarea id="stepInp-${g.id}" class="dark-input" rows="1" placeholder="أضف خطوة، أو الصق قائمة كاملة (كل سطر = خطوة)..." onkeydown="stepInputKey(event, ${g.id})" oninput="autoGrow(this)"></textarea>
                     <button type="button" class="btn-action" style="padding:6px 12px;" onclick="addStep(${g.id})">+</button>
                 </div>
             </div>`;
+        });
+        Object.keys(drafts).forEach(id => {
+            const t = document.getElementById(id);
+            if (t && drafts[id]) { t.value = drafts[id]; autoGrow(t); }
         });
     }
 
