@@ -3,20 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظامي - نظام الإنتاجية المتكامل</title>
+    <title>نظامي — نظام الإنتاجية</title>
     <link href="https://googleapis.com" rel="stylesheet">
     <script src="https://jsdelivr.net"></script>
     <style>
         :root {
-            --bg-main: #f4f7f6;
-            --bg-card: #ffffff;
-            --primary: #1e3a8a;
-            --primary-light: #3b82f6;
-            --accent: #10b981;
-            --text-dark: #1f2937;
-            --text-muted: #6b7280;
-            --border: #e5e7eb;
-            --danger: #ef4444;
+            --bg-body: #0f1123;
+            --bg-card: #181b34;
+            --bg-panel: #212544;
+            --border-color: #2d325a;
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --w1-color: #7c3aed; /* الأسبوع 1 - بنفسجي */
+            --w2-color: #38bdf8; /* الأسبوع 2 - أزرق سماوي */
+            --w3-color: #22c55e; /* الأسبوع 3 - أخضر */
+            --w4-color: #f472b6; /* الأسبوع 4 - وردي */
+            --w5-color: #fb7185; /* الأسبوع 5 - مرجاني */
+            --yellow-accent: #fde68a;
+            --green-accent: #22c55e;
+            --red-accent: #ef4444;
         }
 
         * {
@@ -27,739 +32,1115 @@
         }
 
         body {
-            background-color: var(--bg-main);
-            color: var(--text-dark);
-            padding-bottom: 50px;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 15px;
         }
 
-        /* Header & Navigation */
-        header {
-            background: linear-gradient(135deg, var(--primary), var(--primary-light));
-            color: white;
-            padding: 20px;
-            text-align: center;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        .app-window {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
         }
 
-        header h1 {
-            font-size: 1.8rem;
-            font-weight: 800;
-            margin-bottom: 5px;
+        /* شريط النافذة العلوي كما في الصور */
+        .window-bar {
+            background: #13152b;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
-        header p {
-            font-size: 0.95rem;
-            opacity: 0.9;
-        }
-
-        .month-selector {
-            margin-top: 15px;
-            display: inline-flex;
+        .window-brand {
+            display: flex;
             align-items: center;
             gap: 10px;
-            background: rgba(255, 255, 255, 0.15);
-            padding: 6px 15px;
-            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #e2e8f0;
         }
 
-        .month-selector input {
-            background: transparent;
-            border: none;
-            color: white;
-            font-weight: bold;
-            font-size: 1rem;
-            outline: none;
+        .brand-badge {
+            width: 14px;
+            height: 14px;
+            background: var(--green-accent);
+            border-radius: 4px;
+            display: inline-block;
         }
 
-        nav {
+        .window-dots {
             display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            background: var(--bg-card);
-            padding: 12px;
-            border-bottom: 1px solid var(--border);
-            position: sticky;
-            top: 0;
-            z-index: 100;
+            gap: 6px;
         }
 
-        nav button {
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        .dot.red { background: #ef4444; }
+        .dot.yellow { background: #f59e0b; }
+        .dot.green { background: #22c55e; }
+
+        /* شريط التنقل */
+        .nav-tabs {
+            display: flex;
+            background: #15182e;
+            padding: 10px 20px;
+            gap: 8px;
+            overflow-x: auto;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .nav-tabs button {
             background: transparent;
-            border: 1px solid var(--border);
+            border: 1px solid transparent;
+            color: var(--text-muted);
             padding: 8px 16px;
             border-radius: 8px;
             cursor: pointer;
-            font-weight: 600;
-            color: var(--text-dark);
-            transition: all 0.2s;
+            font-weight: 700;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            transition: 0.2s;
         }
 
-        nav button.active {
-            background: var(--primary);
+        .nav-tabs button.active {
+            background: var(--w1-color);
             color: white;
-            border-color: var(--primary);
         }
 
-        /* Container & Sections */
-        .container {
-            max-width: 1100px;
-            margin: 25px auto;
-            padding: 0 15px;
+        .month-control {
+            margin-right: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--yellow-accent);
+            color: #111322;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 0.85rem;
+        }
+
+        .month-control input {
+            background: transparent;
+            border: none;
+            color: #111322;
+            font-weight: 800;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .content {
+            padding: 20px;
         }
 
         .section {
             display: none;
-            animation: fadeIn 0.3s ease;
         }
-
         .section.active {
             display: block;
+            animation: fadeIn 0.25s ease;
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(5px); }
-            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
 
-        .card {
-            background: var(--bg-card);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-            margin-bottom: 20px;
-            border: 1px solid var(--border);
-        }
-
-        .card-title {
-            font-size: 1.2rem;
-            font-weight: 700;
-            margin-bottom: 15px;
-            color: var(--primary);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        /* Dashboard Grid */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-
-        .stat-box {
-            background: var(--bg-card);
-            padding: 20px;
-            border-radius: 12px;
-            border-right: 4px solid var(--primary-light);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-        }
-
-        .stat-box.green { border-right-color: var(--accent); }
-        .stat-box h3 { font-size: 0.9rem; color: var(--text-muted); }
-        .stat-box .value { font-size: 1.8rem; font-weight: 800; margin-top: 5px; color: var(--text-dark); }
-
-        /* Inputs & Buttons */
-        .input-group {
+        /* ================= 1. متتبع العادات (مطابق للصور 1 و 2 و 8) ================= */
+        .add-bar {
             display: flex;
             gap: 10px;
             margin-bottom: 15px;
             flex-wrap: wrap;
         }
 
-        input[type="text"], input[type="number"], select {
-            padding: 10px 14px;
-            border: 1px solid var(--border);
+        .dark-input {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 8px 14px;
             border-radius: 8px;
             outline: none;
             flex: 1;
-            min-width: 150px;
+            min-width: 160px;
         }
 
-        button.btn-primary {
-            background: var(--primary);
+        .btn-action {
+            background: var(--w1-color);
             color: white;
             border: none;
-            padding: 10px 20px;
+            padding: 8px 18px;
             border-radius: 8px;
+            font-weight: 700;
             cursor: pointer;
-            font-weight: 600;
         }
 
-        button.btn-primary:hover { background: var(--primary-light); }
-
-        button.btn-danger {
-            background: transparent;
-            color: var(--danger);
-            border: none;
-            cursor: pointer;
-            font-size: 0.9rem;
-            padding: 4px 8px;
-        }
-
-        /* Habits Table */
-        .table-wrapper {
+        .habits-scroll {
             overflow-x: auto;
-            border: 1px solid var(--border);
-            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: #14172b;
         }
 
-        table {
+        .habits-table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 0.78rem;
+            text-align: center;
+        }
+
+        .habits-table th, .habits-table td {
+            border: 1px solid #25294a;
+            padding: 5px 4px;
+        }
+
+        .sticky-col {
+            position: sticky;
+            right: 0;
+            background: #181b34;
+            z-index: 5;
+            min-width: 165px;
+            text-align: right;
+            padding-right: 10px !important;
+        }
+
+        .w-header-1 { background: var(--w1-color); color: white; font-weight: 800; }
+        .w-header-2 { background: var(--w2-color); color: #0f1123; font-weight: 800; }
+        .w-header-3 { background: var(--w3-color); color: #0f1123; font-weight: 800; }
+        .w-header-4 { background: var(--w4-color); color: #0f1123; font-weight: 800; }
+        .w-header-5 { background: var(--w5-color); color: #0f1123; font-weight: 800; }
+
+        .check-cell {
+            width: 26px;
+            height: 26px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .check-box-ui {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1.5px solid #475569;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 900;
+            color: transparent;
+            margin: auto;
+        }
+
+        .check-cell.checked.w1 .check-box-ui { background: var(--w1-color); border-color: var(--w1-color); color: white; }
+        .check-cell.checked.w2 .check-box-ui { background: var(--w2-color); border-color: var(--w2-color); color: #0f1123; }
+        .check-cell.checked.w3 .check-box-ui { background: var(--w3-color); border-color: var(--w3-color); color: #0f1123; }
+        .check-cell.checked.w4 .check-box-ui { background: var(--w4-color); border-color: var(--w4-color); color: #0f1123; }
+        .check-cell.checked.w5 .check-box-ui { background: var(--w5-color); border-color: var(--w5-color); color: #0f1123; }
+
+        .mini-bar {
+            width: 65px;
+            height: 10px;
+            background: #25294a;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: auto;
+        }
+        .mini-bar-fill {
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        /* ================= 2. متتبع النوم (مطابق للصورة 4) ================= */
+        .sleep-table-wrap {
+            overflow-x: auto;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .sleep-table {
             width: 100%;
             border-collapse: collapse;
             text-align: center;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
         }
 
-        th, td {
-            border: 1px solid var(--border);
-            padding: 8px 6px;
-        }
-
-        th {
-            background: #f8fafc;
-            font-weight: 700;
-        }
-
-        td.habit-name {
+        .sleep-table th {
+            background: var(--bg-panel);
+            padding: 8px;
+            min-width: 130px;
             text-align: right;
-            font-weight: 600;
-            min-width: 150px;
             position: sticky;
             right: 0;
-            background: white;
-            z-index: 2;
+        }
+
+        .sleep-table td {
+            background: var(--yellow-accent);
+            color: #111322;
+            font-weight: 800;
+            border: 1px solid #d4b86a;
+            padding: 6px 4px;
+            min-width: 38px;
+        }
+
+        /* ================= 3. مهام الأسبوع (مطابق للصورة 5) ================= */
+        .week-banner {
+            background: linear-gradient(90deg, var(--w3-color), var(--w1-color));
+            padding: 10px 18px;
+            border-radius: 10px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            font-weight: 800;
+            margin-bottom: 18px;
+            color: white;
         }
 
-        input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-            accent-color: var(--accent);
+        .days-columns {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+
+        .day-col {
+            background: #14172b;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .day-col-header {
+            padding: 8px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+
+        .ring-wrap {
+            padding: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .ring-svg {
+            width: 84px;
+            height: 84px;
+            transform: rotate(-90deg);
+        }
+
+        .ring-text {
+            position: absolute;
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+
+        .day-tasks-list {
+            padding: 8px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .w-task-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: #1e223d;
+            color: #cbd5e1;
+        }
+
+        .w-task-row.completed {
+            color: #0f1123;
+        }
+
+        .day-footer-stats {
+            margin-top: auto;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .stat-done-row {
+            background: var(--green-accent);
+            color: #0f1123;
+            padding: 4px 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .stat-rem-row {
+            background: var(--red-accent);
+            color: white;
+            padding: 4px 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* ================= 4. الأهداف والخطوات (مطابق للصورة 6) ================= */
+        .goals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .goal-box {
+            background: #14172b;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .goal-top {
+            padding: 14px;
+            background: #1b1f3b;
+        }
+
+        .goal-meta {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 800;
+            font-size: 0.9rem;
+            margin-top: 8px;
+        }
+
+        .goal-steps-yellow {
+            background: var(--yellow-accent);
+            color: #111322;
+        }
+
+        .goal-step-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 14px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+            font-weight: 700;
+            font-size: 0.85rem;
             cursor: pointer;
         }
 
-        /* Weekly Grid */
-        .week-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 15px;
-        }
-
-        .day-card {
-            background: #f9fafb;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 15px;
-        }
-
-        .day-card h4 {
-            color: var(--primary);
-            margin-bottom: 10px;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 5px;
-        }
-
-        .task-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: white;
-            padding: 8px 10px;
-            border-radius: 6px;
-            margin-bottom: 6px;
-            border: 1px solid var(--border);
-        }
-
-        .task-item.done span {
+        .goal-step-row.done span {
             text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        /* ================= 5. لوحة التحكم (مطابق للصور 3 و 7) ================= */
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            background: #14172b;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .kpi-item .num {
+            font-size: 1.6rem;
+            font-weight: 900;
+            line-height: 1.2;
+        }
+
+        .kpi-item .lbl {
+            font-size: 0.78rem;
             color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 600;
         }
 
-        /* Goals */
-        .goal-card {
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 15px;
-            background: #fafafa;
+        .dash-charts-grid {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 16px;
         }
 
-        .progress-bar {
-            height: 10px;
-            background: #e5e7eb;
-            border-radius: 5px;
-            overflow: hidden;
-            margin: 10px 0;
+        @media (max-width: 768px) {
+            .dash-charts-grid { grid-template-columns: 1fr; }
         }
 
-        .progress-fill {
-            height: 100%;
-            background: var(--accent);
-            transition: width 0.3s ease;
+        .chart-panel {
+            background: #14172b;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
         }
 
-        .step-list {
-            margin-top: 10px;
-            padding-right: 15px;
-        }
-
-        .step-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 6px;
+        .chart-panel h4 {
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            color: #e2e8f0;
         }
     </style>
 </head>
 <body>
 
-<header>
-    <h1>نظامي ✨</h1>
-    <p>ابدأ سنتك صح.. وشوف يومك وشهرك وأهدافك قدام عينك</p>
-    <div class="month-selector">
-        <label for="monthPicker">الشهر الحالي:</label>
-        <input type="month" id="monthPicker">
-    </div>
-</header>
-
-<nav>
-    <button class="active" onclick="switchTab('dashboard', this)">📊 لوحة التحكم</button>
-    <button onclick="switchTab('habits', this)">✅ متتبع العادات</button>
-    <button onclick="switchTab('sleep', this)">😴 متتبع النوم</button>
-    <button onclick="switchTab('tasks', this)">📅 مهام الأسبوع</button>
-    <button onclick="switchTab('goals', this)">🎯 الأهداف والخطوات</button>
-</nav>
-
-<div class="container">
-
-    <!-- 1. لوحة التحكم -->
-    <div id="dashboard" class="section active">
-        <div class="stats-grid">
-            <div class="stat-box green">
-                <h3>نسبة الالتزام بالعادات</h3>
-                <div class="value" id="dashHabitRate">0%</div>
-            </div>
-            <div class="stat-box">
-                <h3>متوسط ساعات النوم</h3>
-                <div class="value" id="dashAvgSleep">0 ساعة</div>
-            </div>
-            <div class="stat-box green">
-                <h3>إنجاز مهام الأسبوع</h3>
-                <div class="value" id="dashTaskRate">0%</div>
-            </div>
-            <div class="stat-box">
-                <h3>التقدم في الأهداف</h3>
-                <div class="value" id="dashGoalRate">0%</div>
-            </div>
+<div class="app-window">
+    <!-- شريط النافذة العلوي -->
+    <div class="window-bar">
+        <div class="window-brand">
+            <span class="brand-badge"></span>
+            <span>نظامي — نظام الإنتاجية</span>
         </div>
-
-        <div class="card">
-            <div class="card-title">رسم بياني لساعات النوم خلال الشهر</div>
-            <canvas id="dashSleepChart" height="90"></canvas>
+        <div class="window-dots">
+            <span class="dot green"></span>
+            <span class="dot yellow"></span>
+            <span class="dot red"></span>
         </div>
     </div>
 
-    <!-- 2. متتبع العادات -->
-    <div id="habits" class="section">
-        <div class="card">
-            <div class="card-title">إضافة عادة جديدة</div>
-            <div class="input-group">
-                <input type="text" id="newHabitInput" placeholder="مثال: قراءة 10 صفحات، صلاة الفجر، رياضة...">
-                <button class="btn-primary" onclick="addHabit()">إضافة العادة</button>
-            </div>
-            <div class="table-wrapper">
-                <table id="habitsTable">
-                    <!-- يبنى تلقائياً بالجافاسكريبت -->
-                </table>
-            </div>
+    <!-- التبويبات واختيار الشهر -->
+    <div class="nav-tabs">
+        <button class="active" onclick="openTab('dashboard', this)">لوحة التحكم</button>
+        <button onclick="openTab('habits', this)">العادات</button>
+        <button onclick="openTab('sleep', this)">النوم</button>
+        <button onclick="openTab('tasks', this)">مهام الأسبوع</button>
+        <button onclick="openTab('goals', this)">الأهداف</button>
+
+        <div class="month-control">
+            <span>الشهر:</span>
+            <input type="month" id="monthInput">
         </div>
     </div>
 
-    <!-- 3. متتبع النوم -->
-    <div id="sleep" class="section">
-        <div class="card">
-            <div class="card-title">تسجيل ساعات النوم اليومية</div>
-            <div class="input-group">
-                <select id="sleepDaySelect"></select>
-                <input type="number" id="sleepHoursInput" step="0.5" min="0" max="24" placeholder="عدد الساعات (مثال: 7.5)">
-                <button class="btn-primary" onclick="saveSleep()">حفظ النوم</button>
-            </div>
-            <canvas id="sleepChart" height="100"></canvas>
-        </div>
-    </div>
+    <div class="content">
 
-    <!-- 4. مهام الأسبوع -->
-    <div id="tasks" class="section">
-        <div class="card">
-            <div class="card-title">توزيع المهام على أيام الأسبوع</div>
-            <div class="input-group">
-                <select id="taskDaySelect">
-                    <option value="السبت">السبت</option>
-                    <option value="الأحد">الأحد</option>
-                    <option value="الإثنين">الإثنين</option>
-                    <option value="الثلاثاء">الثلاثاء</option>
-                    <option value="الأربعاء">الأربعاء</option>
-                    <option value="الخميس">الخميس</option>
-                    <option value="الجمعة">الجمعة</option>
+        <!-- 1. لوحة التحكم -->
+        <div id="dashboard" class="section active">
+            <div class="kpi-strip">
+                <div class="kpi-item">
+                    <div class="num" style="color: #a78bfa;" id="kpiHabitPct">0%</div>
+                    <div class="lbl">نسبة العادات</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="num" style="color: #34d399; font-size: 1.15rem;" id="kpiBestHabit">—</div>
+                    <div class="lbl">أحسن عادة</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="num" style="color: #38bdf8;" id="kpiAvgSleep">0.0</div>
+                    <div class="lbl">متوسط النوم (ساعة)</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="num" style="color: #4ade80;" id="kpiDoneHabits">0</div>
+                    <div class="lbl">عادات اتعملت ✓</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="num" style="color: #fb7185;" id="kpiMissedHabits">0</div>
+                    <div class="lbl">فات ✕</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="num" style="color: #fbbf24;" id="kpiDoneTasks">0</div>
+                    <div class="lbl">مهام خلصت</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="num" style="color: #f472b6;" id="kpiGoalsPct">0%</div>
+                    <div class="lbl">تقدم الأهداف</div>
+                </div>
+            </div>
+
+            <div class="dash-charts-grid">
+                <div class="chart-panel">
+                    <h4>نسبة الإنجاز كل يوم</h4>
+                    <canvas id="dailyBarChart" height="140"></canvas>
+                </div>
+                <div class="chart-panel">
+                    <h4>اتعمل مقابل فات</h4>
+                    <div style="max-width: 230px; margin: auto;">
+                        <canvas id="donutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. متتبع العادات -->
+        <div id="habits" class="section">
+            <div class="add-bar">
+                <input type="text" id="habitNameInput" class="dark-input" placeholder="اسم العادة (مثال: أصحى قبل 7، أقرأ 20 صفحة...)">
+                <input type="number" id="habitGoalInput" class="dark-input" style="max-width: 130px;" placeholder="الهدف (مثال: 25)" min="1" max="31">
+                <button class="btn-action" onclick="addHabit()">+ إضافة عادة</button>
+            </div>
+            <div class="habits-scroll">
+                <table class="habits-table" id="habitsTable"></table>
+            </div>
+        </div>
+
+        <!-- 3. متتبع النوم -->
+        <div id="sleep" class="section">
+            <div class="add-bar">
+                <select id="sleepDaySelect" class="dark-input" style="max-width: 130px;"></select>
+                <input type="number" id="sleepHoursInput" class="dark-input" step="0.5" min="0" max="24" placeholder="ساعات النوم (مثال: 7.5)">
+                <input type="number" id="sleepQualityInput" class="dark-input" min="1" max="10" placeholder="جودة النوم (1-10)">
+                <button class="btn-action" onclick="saveSleep()">حفظ البيانات</button>
+            </div>
+
+            <div class="sleep-table-wrap">
+                <table class="sleep-table" id="sleepTable"></table>
+            </div>
+
+            <div class="chart-panel">
+                <h4>النوم خلال الشهر</h4>
+                <canvas id="sleepLineChart" height="100"></canvas>
+            </div>
+        </div>
+
+        <!-- 4. مهام الأسبوع -->
+        <div id="tasks" class="section">
+            <div class="add-bar">
+                <select id="taskDaySelect" class="dark-input" style="max-width: 150px;">
+                    <option value="0">السبت</option>
+                    <option value="1">الأحد</option>
+                    <option value="2">الإثنين</option>
+                    <option value="3">الثلاثاء</option>
+                    <option value="4">الأربعاء</option>
+                    <option value="5">الخميس</option>
+                    <option value="6">الجمعة</option>
                 </select>
-                <input type="text" id="newTaskInput" placeholder="اكتب المهمة هنا...">
-                <button class="btn-primary" onclick="addTask()">إضافة مهمة</button>
+                <input type="text" id="taskTextInput" class="dark-input" placeholder="اكتب المهمة...">
+                <button class="btn-action" onclick="addTask()">+ إضافة مهمة</button>
             </div>
-            <div class="week-grid" id="weekGrid"></div>
-        </div>
-    </div>
 
-    <!-- 5. الأهداف والخطوات -->
-    <div id="goals" class="section">
-        <div class="card">
-            <div class="card-title">أهدافك مقسمة لخطوات</div>
-            <div class="input-group">
-                <input type="text" id="newGoalInput" placeholder="اكتب هدفك الكبير (مثال: تعلم لغة جديدة)...">
-                <button class="btn-primary" onclick="addGoal()">إضافة هدف</button>
+            <div class="week-banner">
+                <span>مهام الأسبوع</span>
+                <span id="weekSummaryText">اتعمل 0 من 0</span>
             </div>
-            <div id="goalsContainer"></div>
-        </div>
-    </div>
 
+            <div class="days-columns" id="weekColumns"></div>
+        </div>
+
+        <!-- 5. الأهداف والخطوات -->
+        <div id="goals" class="section">
+            <div class="add-bar">
+                <input type="text" id="goalTitleInput" class="dark-input" placeholder="اكتب هدفك الجديد...">
+                <button class="btn-action" onclick="addGoal()">+ إضافة هدف</button>
+            </div>
+            <div class="goals-grid" id="goalsGrid"></div>
+        </div>
+
+    </div>
 </div>
 
 <script>
-    // التهيئة الأساسية والتخزين المحلي
-    const daysOfWeek = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
-    let currentMonth = new Date().toISOString().slice(0, 7);
-    document.getElementById('monthPicker').value = currentMonth;
+    const weekDaysInfo = [
+        { name: 'السبت', color: '#7c3aed' },
+        { name: 'الأحد', color: '#38bdf8' },
+        { name: 'الإثنين', color: '#22c55e' },
+        { name: 'الثلاثاء', color: '#f59e0b' },
+        { name: 'الأربعاء', color: '#f472b6' },
+        { name: 'الخميس', color: '#a855f7' },
+        { name: 'الجمعة', color: '#fb7185' }
+    ];
 
-    let appData = JSON.parse(localStorage.getItem('nizami_data')) || {
+    const arabicDayLetters = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+    let currentMonth = new Date().toISOString().slice(0, 7);
+    document.getElementById('monthInput').value = currentMonth;
+
+    let store = JSON.parse(localStorage.getItem('nizami_v2_data')) || {
         habits: [
-            { id: 1, name: 'الورد اليومي', checks: {} },
-            { id: 2, name: 'شرب 2 لتر ماء', checks: {} }
+            { id: 1, name: 'أصحى قبل 7', goal: 24, checks: {} },
+            { id: 2, name: 'أتمرن نص ساعة', goal: 18, checks: {} },
+            { id: 3, name: 'أقرأ 20 صفحة', goal: 22, checks: {} },
+            { id: 4, name: 'أشرب لترين مية', goal: 28, checks: {} },
+            { id: 5, name: 'أذاكر ساعة', goal: 20, checks: {} }
         ],
         sleep: {},
-        tasks: {
-            'السبت': [], 'الأحد': [], 'الإثنين': [], 'الثلاثاء': [],
-            'الأربعاء': [], 'الخميس': [], 'الجمعة': []
-        },
+        tasks: [[], [], [], [], [], [], []],
         goals: [
             {
                 id: 1,
-                title: 'إنهاء قراءة كتاب',
+                title: 'إتقان مهارة التصميم',
                 steps: [
-                    { text: 'اختيار الكتاب وتجهيزه', done: true },
-                    { text: 'قراءة الفصل الأول', done: false }
+                    { text: 'أختار الكورس', done: true },
+                    { text: 'أحدد مواعيد المذاكرة', done: true },
+                    { text: 'أتعلم أساسيات الألوان', done: true },
+                    { text: 'أنفذ مشروع التخرج', done: false }
                 ]
             }
         ]
     };
 
-    function saveData() {
-        localStorage.setItem('nizami_data', JSON.stringify(appData));
-        updateDashboard();
+    function persist() {
+        localStorage.setItem('nizami_v2_data', JSON.stringify(store));
+        refreshDashboard();
     }
 
-    document.getElementById('monthPicker').addEventListener('change', (e) => {
+    document.getElementById('monthInput').addEventListener('change', (e) => {
         currentMonth = e.target.value;
         renderAll();
     });
 
-    function getDaysInMonth(monthStr) {
-        const [year, month] = monthStr.split('-').map(Number);
-        return new Date(year, month, 0).getDate();
+    function daysInMonth(ym) {
+        const [y, m] = ym.split('-').map(Number);
+        return new Date(y, m, 0).getDate();
     }
 
-    function switchTab(tabId, btn) {
+    function openTab(id, btn) {
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-        document.getElementById(tabId).classList.add('active');
+        document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
         btn.classList.add('active');
-        if (tabId === 'dashboard' || tabId === 'sleep') renderCharts();
+        if (id === 'dashboard' || id === 'sleep') renderAllCharts();
     }
 
-    // --- 1. العادات ---
+    // ================= 1. العادات =================
     function addHabit() {
-        const input = document.getElementById('newHabitInput');
-        if (!input.value.trim()) return;
-        appData.habits.push({ id: Date.now(), name: input.value.trim(), checks: {} });
-        input.value = '';
-        saveData();
+        const name = document.getElementById('habitNameInput').value.trim();
+        const goal = parseInt(document.getElementById('habitGoalInput').value) || daysInMonth(currentMonth);
+        if (!name) return;
+        store.habits.push({ id: Date.now(), name, goal, checks: {} });
+        document.getElementById('habitNameInput').value = '';
+        document.getElementById('habitGoalInput').value = '';
+        persist();
         renderHabits();
     }
 
-    function toggleHabit(habitId, day) {
+    function toggleHabit(id, day) {
         const key = `${currentMonth}-${day}`;
-        const habit = appData.habits.find(h => h.id === habitId);
-        habit.checks[key] = !habit.checks[key];
-        saveData();
+        const h = store.habits.find(x => x.id === id);
+        h.checks[key] = !h.checks[key];
+        persist();
         renderHabits();
     }
 
-    function deleteHabit(habitId) {
-        appData.habits = appData.habits.filter(h => h.id !== habitId);
-        saveData();
+    function removeHabit(id) {
+        store.habits = store.habits.filter(x => x.id !== id);
+        persist();
         renderHabits();
+    }
+
+    function getWeekIndex(day) {
+        return Math.min(5, Math.ceil(day / 7));
     }
 
     function renderHabits() {
-        const daysCount = getDaysInMonth(currentMonth);
+        const totalDays = daysInMonth(currentMonth);
+        const [y, m] = currentMonth.split('-').map(Number);
         const table = document.getElementById('habitsTable');
-        let thead = '<thead><tr><th style="min-width:160px;">العادة</th><th>النسبة</th>';
-        for (let d = 1; d <= daysCount; d++) thead += `<th>${d}</th>`;
-        thead += '</tr></thead>';
 
-        let tbody = '<tbody>';
-        appData.habits.forEach(habit => {
+        // صف الأسابيع
+        let weekRow = '<tr><th class="sticky-col" rowspan="3">العادات</th><th rowspan="3">الهدف</th>';
+        const weekSpans = [
+            { label: 'الأسبوع 1', days: Math.min(7, totalDays), cls: 'w-header-1' },
+            { label: 'الأسبوع 2', days: Math.max(0, Math.min(7, totalDays - 7)), cls: 'w-header-2' },
+            { label: 'الأسبوع 3', days: Math.max(0, Math.min(7, totalDays - 14)), cls: 'w-header-3' },
+            { label: 'الأسبوع 4', days: Math.max(0, Math.min(7, totalDays - 21)), cls: 'w-header-4' },
+            { label: 'الأسبوع 5', days: Math.max(0, totalDays - 28), cls: 'w-header-5' }
+        ];
+        weekSpans.forEach(w => {
+            if (w.days > 0) weekRow += `<th colspan="${w.days}" class="${w.cls}">${w.label}</th>`;
+        });
+        weekRow += '<th rowspan="3">اتعمل</th><th rowspan="3">النسبة</th><th rowspan="3">التقدم</th></tr>';
+
+        // صف حروف الأيام + أرقام الأيام
+        let dayLettersRow = '<tr>';
+        let dayNumsRow = '<tr>';
+        for (let d = 1; d <= totalDays; d++) {
+            const dow = new Date(y, m - 1, d).getDay();
+            dayLettersRow += `<th style="color:#94a3b8;">${arabicDayLetters[dow]}</th>`;
+            dayNumsRow += `<th>${d}</th>`;
+        }
+        dayLettersRow += '</tr>';
+        dayNumsRow += '</tr>';
+
+        // صف نسبة اليوم
+        let dailyPctRow = '<tr style="background:#1c203d;"><td class="sticky-col" style="font-weight:800;color:#38bdf8;">نسبة اليوم</td><td>—</td>';
+        for (let d = 1; d <= totalDays; d++) {
+            let doneToday = 0;
+            store.habits.forEach(h => { if (h.checks[`${currentMonth}-${d}`]) doneToday++; });
+            const pct = store.habits.length ? Math.round((doneToday / store.habits.length) * 100) : 0;
+            dailyPctRow += `<td style="font-size:0.7rem;color:#cbd5e1;">${pct}%</td>`;
+        }
+        dailyPctRow += '<td></td><td></td><td></td></tr>';
+
+        // صفوف العادات
+        let bodyRows = '';
+        const barColors = ['#7c3aed', '#38bdf8', '#22c55e', '#f472b6', '#fbbf24'];
+        store.habits.forEach((h, idx) => {
             let doneCount = 0;
-            let rowCells = '';
-            for (let d = 1; d <= daysCount; d++) {
-                const key = `${currentMonth}-${d}`;
-                const checked = !!habit.checks[key];
+            let cells = '';
+            for (let d = 1; d <= totalDays; d++) {
+                const checked = !!h.checks[`${currentMonth}-${d}`];
                 if (checked) doneCount++;
-                rowCells += `<td><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleHabit(${habit.id}, ${d})"></td>`;
+                const wIdx = getWeekIndex(d);
+                cells += `<td class="check-cell w${wIdx} ${checked ? 'checked' : ''}" onclick="toggleHabit(${h.id}, ${d})">
+                    <div class="check-box-ui">${checked ? '✓' : ''}</div>
+                </td>`;
             }
-            const rate = Math.round((doneCount / daysCount) * 100);
-            tbody += `<tr>
-                <td class="habit-name">
-                    <span>${habit.name}</span>
-                    <button class="btn-danger" onclick="deleteHabit(${habit.id})">✕</button>
+            const rate = Math.min(100, Math.round((doneCount / (h.goal || totalDays)) * 100));
+            const bColor = barColors[idx % barColors.length];
+            bodyRows += `<tr>
+                <td class="sticky-col">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span><small style="color:#64748b;margin-left:4px;">${idx + 1}</small> ${h.name}</span>
+                        <button onclick="removeHabit(${h.id})" style="background:none;border:none;color:#ef4444;cursor:pointer;">✕</button>
+                    </div>
                 </td>
-                <td><strong>${rate}%</strong></td>
-                ${rowCells}
+                <td style="font-weight:700;color:#94a3b8;">${h.goal}</td>
+                ${cells}
+                <td style="font-weight:800;">${doneCount}</td>
+                <td style="font-weight:800;color:${bColor};">${rate}%</td>
+                <td><div class="mini-bar"><div class="mini-bar-fill" style="width:${rate}%;background:${bColor};"></div></div></td>
             </tr>`;
         });
-        tbody += '</tbody>';
-        table.innerHTML = thead + tbody;
+
+        table.innerHTML = `<thead>${weekRow}${dayLettersRow}${dayNumsRow}</thead><tbody>${dailyPctRow}${bodyRows}</tbody>`;
     }
 
-    // --- 2. النوم ---
-    function populateSleepDays() {
-        const daysCount = getDaysInMonth(currentMonth);
-        const select = document.getElementById('sleepDaySelect');
-        select.innerHTML = '';
-        for (let d = 1; d <= daysCount; d++) {
-            select.innerHTML += `<option value="${d}">يوم ${d}</option>`;
-        }
-    }
-
+    // ================= 2. النوم =================
     function saveSleep() {
-        const day = document.getElementById('sleepDaySelect').value;
-        const hours = parseFloat(document.getElementById('sleepHoursInput').value);
-        if (isNaN(hours) || hours < 0 || hours > 24) return;
-        appData.sleep[`${currentMonth}-${day}`] = hours;
-        document.getElementById('sleepHoursInput').value = '';
-        saveData();
-        renderCharts();
-    }
-
-    let sleepChartInstance = null;
-    let dashChartInstance = null;
-
-    function renderCharts() {
-        const daysCount = getDaysInMonth(currentMonth);
-        const labels = [];
-        const data = [];
-        for (let d = 1; d <= daysCount; d++) {
-            labels.push(d);
-            data.push(appData.sleep[`${currentMonth}-${d}`] || null);
-        }
-
-        const config = {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: 'ساعات النوم',
-                    data: data,
-                    borderColor: '#3b82f6',
-                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                    borderWidth: 2,
-                    fill: true,
-                    tension: 0.3,
-                    spanGaps: true
-                }]
-            },
-            options: {
-                responsive: true,
-                scales: { y: { min: 0, max: 14 } }
-            }
+        const d = document.getElementById('sleepDaySelect').value;
+        const hrs = parseFloat(document.getElementById('sleepHoursInput').value);
+        const qual = parseInt(document.getElementById('sleepQualityInput').value);
+        if (isNaN(hrs)) return;
+        store.sleep[`${currentMonth}-${d}`] = {
+            hours: hrs,
+            quality: isNaN(qual) ? 7 : Math.min(10, Math.max(1, qual))
         };
-
-        if (sleepChartInstance) sleepChartInstance.destroy();
-        sleepChartInstance = new Chart(document.getElementById('sleepChart'), config);
-
-        if (dashChartInstance) dashChartInstance.destroy();
-        dashChartInstance = new Chart(document.getElementById('dashSleepChart'), config);
+        document.getElementById('sleepHoursInput').value = '';
+        document.getElementById('sleepQualityInput').value = '';
+        persist();
+        renderSleepTable();
+        renderAllCharts();
     }
 
-    // --- 3. المهام الأسبوعية ---
+    function renderSleepTable() {
+        const totalDays = daysInMonth(currentMonth);
+        const sel = document.getElementById('sleepDaySelect');
+        sel.innerHTML = '';
+        for (let d = 1; d <= totalDays; d++) sel.innerHTML += `<option value="${d}">يوم ${d}</option>`;
+
+        let rowHours = '<tr><th>ساعات النوم</th>';
+        let rowQual = '<tr><th>جودة النوم (1-10)</th>';
+        for (let d = 1; d <= totalDays; d++) {
+            const entry = store.sleep[`${currentMonth}-${d}`];
+            rowHours += `<td>${entry ? entry.hours.toFixed(1) : '-'}</td>`;
+            rowQual += `<td>${entry ? entry.quality : '-'}</td>`;
+        }
+        rowHours += '</tr>';
+        rowQual += '</tr>';
+        document.getElementById('sleepTable').innerHTML = rowHours + rowQual;
+    }
+
+    // ================= 3. مهام الأسبوع =================
     function addTask() {
-        const day = document.getElementById('taskDaySelect').value;
-        const input = document.getElementById('newTaskInput');
-        if (!input.value.trim()) return;
-        appData.tasks[day].push({ id: Date.now(), text: input.value.trim(), done: false });
-        input.value = '';
-        saveData();
-        renderTasks();
+        const dayIdx = parseInt(document.getElementById('taskDaySelect').value);
+        const text = document.getElementById('taskTextInput').value.trim();
+        if (!text) return;
+        store.tasks[dayIdx].push({ id: Date.now(), text, done: false });
+        document.getElementById('taskTextInput').value = '';
+        persist();
+        renderWeekTasks();
     }
 
-    function toggleTask(day, id) {
-        const task = appData.tasks[day].find(t => t.id === id);
-        task.done = !task.done;
-        saveData();
-        renderTasks();
+    function toggleTask(dayIdx, id) {
+        const t = store.tasks[dayIdx].find(x => x.id === id);
+        t.done = !t.done;
+        persist();
+        renderWeekTasks();
     }
 
-    function deleteTask(day, id) {
-        appData.tasks[day] = appData.tasks[day].filter(t => t.id !== id);
-        saveData();
-        renderTasks();
+    function deleteTask(dayIdx, id) {
+        store.tasks[dayIdx] = store.tasks[dayIdx].filter(x => x.id !== id);
+        persist();
+        renderWeekTasks();
     }
 
-    function renderTasks() {
-        const grid = document.getElementById('weekGrid');
-        grid.innerHTML = '';
-        daysOfWeek.forEach(day => {
+    function renderWeekTasks() {
+        const container = document.getElementById('weekColumns');
+        container.innerHTML = '';
+        let totalAll = 0, doneAll = 0;
+
+        weekDaysInfo.forEach((dayObj, idx) => {
+            const list = store.tasks[idx] || [];
+            const done = list.filter(t => t.done).length;
+            const rem = list.length - done;
+            totalAll += list.length;
+            doneAll += done;
+            const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+
+            const radius = 34;
+            const circ = 2 * Math.PI * radius;
+            const offset = circ - (pct / 100) * circ;
+
             let tasksHtml = '';
-            (appData.tasks[day] || []).forEach(t => {
+            list.forEach(t => {
                 tasksHtml += `
-                    <div class="task-item ${t.done ? 'done' : ''}">
-                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-                            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${day}', ${t.id})">
+                    <div class="w-task-row ${t.done ? 'completed' : ''}" style="${t.done ? `background:${dayObj.color};` : ''}">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;">
+                            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${idx}, ${t.id})">
                             <span>${t.text}</span>
                         </label>
-                        <button class="btn-danger" onclick="deleteTask('${day}', ${t.id})">✕</button>
-                    </div>`;
-            });
-            grid.innerHTML += `
-                <div class="day-card">
-                    <h4>${day}</h4>
-                    ${tasksHtml || '<small style="color:#9ca3af;">لا توجد مهام</small>'}
-                </div>`;
-        });
-    }
-
-    // --- 4. الأهداف ---
-    function addGoal() {
-        const input = document.getElementById('newGoalInput');
-        if (!input.value.trim()) return;
-        appData.goals.push({ id: Date.now(), title: input.value.trim(), steps: [] });
-        input.value = '';
-        saveData();
-        renderGoals();
-    }
-
-    function addStep(goalId) {
-        const input = document.getElementById(`stepInput-${goalId}`);
-        if (!input.value.trim()) return;
-        const goal = appData.goals.find(g => g.id === goalId);
-        goal.steps.push({ text: input.value.trim(), done: false });
-        input.value = '';
-        saveData();
-        renderGoals();
-    }
-
-    function toggleStep(goalId, stepIdx) {
-        const goal = appData.goals.find(g => g.id === goalId);
-        goal.steps[stepIdx].done = !goal.steps[stepIdx].done;
-        saveData();
-        renderGoals();
-    }
-
-    function deleteGoal(goalId) {
-        appData.goals = appData.goals.filter(g => g.id !== goalId);
-        saveData();
-        renderGoals();
-    }
-
-    function renderGoals() {
-        const container = document.getElementById('goalsContainer');
-        container.innerHTML = '';
-        appData.goals.forEach(goal => {
-            const total = goal.steps.length;
-            const done = goal.steps.filter(s => s.done).length;
-            const pct = total === 0 ? 0 : Math.round((done / total) * 100);
-
-            let stepsHtml = '';
-            goal.steps.forEach((s, idx) => {
-                stepsHtml += `
-                    <div class="step-item">
-                        <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleStep(${goal.id}, ${idx})">
-                        <span style="${s.done ? 'text-decoration:line-through;color:#6b7280;' : ''}">${s.text}</span>
+                        <button onclick="deleteTask(${idx}, ${t.id})" style="background:none;border:none;color:inherit;cursor:pointer;">✕</button>
                     </div>`;
             });
 
             container.innerHTML += `
-                <div class="goal-card">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <strong>🎯 ${goal.title} (${pct}%)</strong>
-                        <button class="btn-danger" onclick="deleteGoal(${goal.id})">حذف الهدف</button>
+                <div class="day-col">
+                    <div class="day-col-header" style="background:${dayObj.color};color:${idx === 2 || idx === 3 || idx === 1 ? '#0f1123' : 'white'};">
+                        ${dayObj.name}
                     </div>
-                    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-                    <div class="step-list">${stepsHtml}</div>
-                    <div class="input-group" style="margin-top:10px;margin-bottom:0;">
-                        <input type="text" id="stepInput-${goal.id}" placeholder="أضف خطوة جديدة لهذا الهدف...">
-                        <button class="btn-primary" onclick="addStep(${goal.id})">إضافة خطوة</button>
+                    <div class="ring-wrap">
+                        <svg class="ring-svg">
+                            <circle cx="42" cy="42" r="${radius}" stroke="#25294a" stroke-width="8" fill="none"/>
+                            <circle cx="42" cy="42" r="${radius}" stroke="${dayObj.color}" stroke-width="8" fill="none"
+                                stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+                        </svg>
+                        <span class="ring-text">${pct}%</span>
+                    </div>
+                    <div class="day-tasks-list">
+                        ${tasksHtml || '<small style="text-align:center;color:#64748b;padding:10px;">لا توجد مهام</small>'}
+                    </div>
+                    <div class="day-footer-stats">
+                        <div class="stat-done-row"><span>المكتمل</span><span>${done}</span></div>
+                        <div class="stat-rem-row"><span>متبقي</span><span>${rem}</span></div>
+                    </div>
+                </div>`;
+        });
+
+        document.getElementById('weekSummaryText').innerText = `اتعمل ${doneAll} من ${totalAll}`;
+    }
+
+    // ================= 4. الأهداف =================
+    function addGoal() {
+        const title = document.getElementById('goalTitleInput').value.trim();
+        if (!title) return;
+        store.goals.push({ id: Date.now(), title, steps: [] });
+        document.getElementById('goalTitleInput').value = '';
+        persist();
+        renderGoals();
+    }
+
+    function addStep(goalId) {
+        const inp = document.getElementById(`stepInp-${goalId}`);
+        if (!inp.value.trim()) return;
+        const g = store.goals.find(x => x.id === goalId);
+        g.steps.push({ text: inp.value.trim(), done: false });
+        inp.value = '';
+        persist();
+        renderGoals();
+    }
+
+    function toggleStep(goalId, sIdx) {
+        const g = store.goals.find(x => x.id === goalId);
+        g.steps[sIdx].done = !g.steps[sIdx].done;
+        persist();
+        renderGoals();
+    }
+
+    function deleteGoal(goalId) {
+        store.goals = store.goals.filter(x => x.id !== goalId);
+        persist();
+        renderGoals();
+    }
+
+    function renderGoals() {
+        const grid = document.getElementById('goalsGrid');
+        grid.innerHTML = '';
+        store.goals.forEach(g => {
+            const total = g.steps.length;
+            const done = g.steps.filter(s => s.done).length;
+            const pct = total ? Math.round((done / total) * 100) : 0;
+
+            let stepsHtml = '';
+            g.steps.forEach((s, idx) => {
+                stepsHtml += `
+                    <div class="goal-step-row ${s.done ? 'done' : ''}" onclick="toggleStep(${g.id}, ${idx})">
+                        <span>${s.text}</span>
+                        <input type="checkbox" ${s.done ? 'checked' : ''} style="accent-color:#111322;width:16px;height:16px;">
+                    </div>`;
+            });
+
+            grid.innerHTML += `
+                <div class="goal-box">
+                    <div class="goal-top">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong>${g.title}</strong>
+                            <button onclick="deleteGoal(${g.id})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:0.8rem;">حذف</button>
+                        </div>
+                        <div class="goal-meta">
+                            <span>${pct}%</span>
+                            <span>خلصت ${done} / ${total}</span>
+                        </div>
+                    </div>
+                    <div class="goal-steps-yellow">${stepsHtml}</div>
+                    <div style="padding:10px;display:flex;gap:6px;background:#181b34;">
+                        <input type="text" id="stepInp-${g.id}" class="dark-input" style="padding:6px 10px;font-size:0.8rem;" placeholder="أضف خطوة...">
+                        <button class="btn-action" style="padding:6px 12px;font-size:0.8rem;" onclick="addStep(${g.id})">+</button>
                     </div>
                 </div>`;
         });
     }
 
-    // --- 5. تحديث لوحة التحكم ---
-    function updateDashboard() {
-        const daysCount = getDaysInMonth(currentMonth);
-        // العادات
-        let totalChecks = 0, doneChecks = 0;
-        appData.habits.forEach(h => {
-            for (let d = 1; d <= daysCount; d++) {
-                totalChecks++;
-                if (h.checks[`${currentMonth}-${d}`]) doneChecks++;
+    // ================= 5. لوحة التحكم والرسوم =================
+    let barChartObj = null, donutChartObj = null, sleepChartObj = null;
+
+    function refreshDashboard() {
+        const totalDays = daysInMonth(currentMonth);
+        let doneHabits = 0, totalPossible = store.habits.length * totalDays;
+        let bestName = '—', bestCount = -1;
+
+        store.habits.forEach(h => {
+            let count = 0;
+            for (let d = 1; d <= totalDays; d++) {
+                if (h.checks[`${currentMonth}-${d}`]) count++;
+            }
+            doneHabits += count;
+            if (count > bestCount && count > 0) {
+                bestCount = count;
+                bestName = h.name;
             }
         });
-        const habitRate = totalChecks === 0 ? 0 : Math.round((doneChecks / totalChecks) * 100);
-        document.getElementById('dashHabitRate').innerText = `${habitRate}%`;
+
+        const missedHabits = Math.max(0, totalPossible - doneHabits);
+        const habitPct = totalPossible ? Math.round((doneHabits / totalPossible) * 100) : 0;
 
         // النوم
-        let sleepSum = 0, sleepDays = 0;
-        for (let d = 1; d <= daysCount; d++) {
-            const val = appData.sleep[`${currentMonth}-${d}`];
-            if (val !== undefined) { sleepSum += val; sleepDays++; }
+        let sleepSum = 0, sleepCount = 0;
+        for (let d = 1; d <= totalDays; d++) {
+            const e = store.sleep[`${currentMonth}-${d}`];
+            if (e) { sleepSum += e.hours; sleepCount++; }
         }
-        const avgSleep = sleepDays === 0 ? 0 : (sleepSum / sleepDays).toFixed(1);
-        document.getElementById('dashAvgSleep').innerText = `${avgSleep} ساعة`;
+        const avgSleep = sleepCount ? (sleepSum / sleepCount).toFixed(1) : '0.0';
 
         // المهام
-        let totalTasks = 0, doneTasks = 0;
-        daysOfWeek.forEach(day => {
-            (appData.tasks[day] || []).forEach(t => {
-                totalTasks++;
-                if (t.done) doneTasks++;
-            });
-        });
-        const taskRate = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
-        document.getElementById('dashTaskRate').innerText = `${taskRate}%`;
+        let doneTasks = 0;
+        store.tasks.forEach(dayArr => dayArr.forEach(t => { if (t.done) doneTasks++; }));
 
         // الأهداف
         let totalSteps = 0, doneSteps = 0;
-        appData.goals.forEach(g => {
-            g.steps.forEach(s => {
-                totalSteps++;
-                if (s.done) doneSteps++;
+        store.goals.forEach(g => g.steps.forEach(s => { totalSteps++; if (s.done) doneSteps++; }));
+        const goalsPct = totalSteps ? Math.round((doneSteps / totalSteps) * 100) : 0;
+
+        document.getElementById('kpiHabitPct').innerText = `${habitPct}%`;
+        document.getElementById('kpiBestHabit').innerText = bestName;
+        document.getElementById('kpiAvgSleep').innerText = avgSleep;
+        document.getElementById('kpiDoneHabits').innerText = doneHabits;
+        document.getElementById('kpiMissedHabits').innerText = missedHabits;
+        document.getElementById('kpiDoneTasks').innerText = doneTasks;
+        document.getElementById('kpiGoalsPct').innerText = `${goalsPct}%`;
+    }
+
+    function renderAllCharts() {
+        const totalDays = daysInMonth(currentMonth);
+        const labels = [], dailyRates = [], sleepHrs = [], sleepQuals = [];
+        let doneTotal = 0, missedTotal = 0;
+
+        for (let d = 1; d <= totalDays; d++) {
+            labels.push(d);
+            let doneDay = 0;
+            store.habits.forEach(h => {
+                if (h.checks[`${currentMonth}-${d}`]) doneDay++;
             });
+            doneTotal += doneDay;
+            missedTotal += Math.max(0, store.habits.length - doneDay);
+            dailyRates.push(store.habits.length ? Math.round((doneDay / store.habits.length) * 100) : 0);
+
+            const sl = store.sleep[`${currentMonth}-${d}`];
+            sleepHrs.push(sl ? sl.hours : null);
+            sleepQuals.push(sl ? sl.quality : null);
+        }
+
+        // 1. الأعمدة اليومية
+        if (barChartObj) barChartObj.destroy();
+        barChartObj = new Chart(document.getElementById('dailyBarChart'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    data: dailyRates,
+                    backgroundColor: '#7c3aed',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { min: 0, max: 100, ticks: { color: '#94a3b8' }, grid: { color: '#25294a' } },
+                    x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+                }
+            }
         });
-        const goalRate = totalSteps === 0 ? 0 : Math.round((doneSteps / totalSteps) * 100);
-        document.getElementById('dashGoalRate').innerText = `${goalRate}%`;
+
+        // 2. الدائري اتعمل مقابل فات
+        if (donutChartObj) donutChartObj.destroy();
+        donutChartObj = new Chart(document.getElementById('donutChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['اتعمل', 'فات'],
+                datasets: [{
+                    data: [doneTotal, missedTotal || 1],
+                    backgroundColor: ['#22c55e', '#ef4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                cutout: '68%',
+                plugins: { legend: { labels: { color: '#e2e8f0' } } }
+            }
+        });
+
+        // 3. منحنى النوم المزدوج
+        if (sleepChartObj) sleepChartObj.destroy();
+        sleepChartObj = new Chart(document.getElementById('sleepLineChart'), {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: 'ساعات النوم',
+                        data: sleepHrs,
+                        borderColor: '#38bdf8',
+                        backgroundColor: '#38bdf8',
+                        tension: 0.3,
+                        spanGaps: true
+                    },
+                    {
+                        label: 'جودة النوم (1-10)',
+                        data: sleepQuals,
+                        borderColor: '#f472b6',
+                        backgroundColor: '#f472b6',
+                        tension: 0.3,
+                        spanGaps: true
+                    }
+                ]
+            },
+            options: {
+                plugins: { legend: { labels: { color: '#e2e8f0' } } },
+                scales: {
+                    y: { min: 0, max: 12, ticks: { color: '#94a3b8' }, grid: { color: '#25294a' } },
+                    x: { ticks: { color: '#94a3b8' }, grid: { color: '#25294a' } }
+                }
+            }
+        });
     }
 
     function renderAll() {
         renderHabits();
-        populateSleepDays();
-        renderTasks();
+        renderSleepTable();
+        renderWeekTasks();
         renderGoals();
-        updateDashboard();
-        renderCharts();
+        refreshDashboard();
+        renderAllCharts();
     }
 
     renderAll();
