@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظامي — نظام الإنتاجية</title>
+    <meta name="theme-color" content="#0f1123">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" type="image/jpeg" href="1797776310462.jpg">
+    <link rel="apple-touch-icon" href="1797776310462.jpg">
+    <link rel="manifest" href="manifest.json">
     <style>
         :root {
             --bg-body: #0f1123;
@@ -66,12 +72,24 @@
             color: #e2e8f0;
         }
 
-        .brand-badge {
-            width: 14px;
-            height: 14px;
+        .brand-logo {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
+        }
+
+        .install-btn {
             background: var(--green-accent);
-            border-radius: 4px;
-            display: inline-block;
+            color: #0f1123;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: none;
         }
 
         .date-pill {
@@ -218,7 +236,6 @@
             background: var(--yellow-accent) !important;
             color: #0f1123 !important;
             font-weight: 900 !important;
-            position: relative;
         }
 
         .today-cell {
@@ -306,8 +323,9 @@
 <div class="app-window">
     <div class="window-bar">
         <div class="window-brand">
-            <span class="brand-badge"></span>
+            <img src="1797776310462.jpg" alt="نظامي" class="brand-logo">
             <span>نظامي — نظام الإنتاجية</span>
+            <button id="installAppBtn" class="install-btn">📲 تثبيت التطبيق</button>
         </div>
         <div class="date-pill" id="liveArabicDate">جاري تحديد التاريخ...</div>
         <div class="window-dots">
@@ -331,7 +349,6 @@
     </div>
 
     <div class="content">
-        <!-- 1. لوحة التحكم -->
         <div id="dashboard" class="section active">
             <div class="kpi-strip">
                 <div class="kpi-item"><div class="num" style="color:#a78bfa;" id="kpiHabitPct">0%</div><div class="lbl">نسبة العادات (حتى اليوم)</div></div>
@@ -355,7 +372,6 @@
             </div>
         </div>
 
-        <!-- 2. العادات -->
         <div id="habits" class="section">
             <div class="add-bar">
                 <input type="text" id="habitNameInput" class="dark-input" placeholder="اكتب اسم العادة الجديدة هنا...">
@@ -367,7 +383,6 @@
             </div>
         </div>
 
-        <!-- 3. النوم -->
         <div id="sleep" class="section">
             <div class="add-bar">
                 <select id="sleepDaySelect" class="dark-input" style="max-width:140px;"></select>
@@ -384,7 +399,6 @@
             </div>
         </div>
 
-        <!-- 4. مهام الأسبوع -->
         <div id="tasks" class="section">
             <div class="add-bar">
                 <select id="taskDaySelect" class="dark-input" style="max-width:140px;">
@@ -401,7 +415,6 @@
             <div class="days-columns" id="weekColumns"></div>
         </div>
 
-        <!-- 5. الأهداف -->
         <div id="goals" class="section">
             <div class="add-bar">
                 <input type="text" id="goalTitleInput" class="dark-input" placeholder="اكتب هدفك الجديد...">
@@ -413,6 +426,29 @@
 </div>
 
 <script>
+    // تسجيل Service Worker وتفعيل زر التثبيت
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('installAppBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.style.display = 'inline-block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') installBtn.style.display = 'none';
+        deferredPrompt = null;
+    });
+
     const arabicMonths = [
         'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
         'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
@@ -425,7 +461,6 @@
     ];
     const arabicDayLetters = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
 
-    // تحديد التاريخ الفعلي من جهاز المستخدم
     const now = new Date();
     const realYear = now.getFullYear();
     const realMonth = now.getMonth() + 1;
@@ -436,8 +471,6 @@
     const monthInputEl = document.getElementById('monthInput');
     monthInputEl.value = currentMonth;
 
-    // عرض التاريخ الكامل بالعربية في الشريط العلوي
-    const todayName = arabicDayLetters[now.getDay()];
     document.getElementById('liveArabicDate').innerText =
         `اليوم: ${realDay} ${arabicMonths[realMonth - 1]} ${realYear}`;
 
@@ -511,7 +544,6 @@
         }, 60);
     }
 
-    // ================= 1. العادات (إضافة + تعديل + حذف) =================
     document.getElementById('btnAddHabit').addEventListener('click', addHabit);
     document.getElementById('habitNameInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') addHabit(); });
 
@@ -628,7 +660,6 @@
         table.innerHTML = `<thead>${weekRow}${dayLettersRow}${dayNumsRow}</thead><tbody>${dailyPctRow}${bodyRows}</tbody>`;
     }
 
-    // ================= 2. النوم (إضافة + تعديل مباشر) =================
     document.getElementById('btnSaveSleep').addEventListener('click', saveSleep);
 
     function saveSleep() {
@@ -687,7 +718,6 @@
         document.getElementById('sleepTable').innerHTML = rowDays + '</tr>' + rowHours + '</tr>' + rowQual + '</tr>';
     }
 
-    // ================= 3. مهام الأسبوع (إضافة + تعديل + حذف) =================
     document.getElementById('btnAddTask').addEventListener('click', addTask);
     document.getElementById('taskTextInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') addTask(); });
 
@@ -768,7 +798,6 @@
         document.getElementById('weekSummaryText').innerText = `اتعمل ${doneAll} من ${totalAll}`;
     }
 
-    // ================= 4. الأهداف والخطوات (إضافة + تعديل + حذف) =================
     document.getElementById('btnAddGoal').addEventListener('click', addGoal);
     document.getElementById('goalTitleInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') addGoal(); });
 
@@ -871,7 +900,6 @@
         });
     }
 
-    // ================= 5. لوحة التحكم والرسوم =================
     function refreshDashboard() {
         const totalDays = daysInMonth(currentMonth);
         const elapsedDays = getElapsedDaysInSelectedMonth();
