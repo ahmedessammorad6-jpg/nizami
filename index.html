@@ -361,6 +361,9 @@
         <button onclick="openTab('sleep', this)">النوم</button>
         <button onclick="openTab('tasks', this)">مهام الأسبوع</button>
         <button onclick="openTab('goals', this)">الأهداف</button>
+        <button onclick="openTab('avoid', this)">تجنّب</button>
+        <button onclick="openTab('review', this)">المراجعة</button>
+        <button onclick="openTab('report', this)">التقرير</button>
 
         <div class="month-control">
             <span id="monthArabicLabel">الشهر:</span>
@@ -380,6 +383,8 @@
                     <button type="button" class="btn-action" onclick="saveTodaySleep()">حفظ</button>
                 </div>
             </div>
+            <div class="chart-panel" style="margin-bottom:14px;"><h4>مراجعة اليوم</h4><div id="todayReviews"></div></div>
+            <div class="chart-panel" style="margin-bottom:14px;"><h4>أيام نظيفة 🌱</h4><div id="todayAvoid"></div></div>
             <button type="button" class="btn-action" onclick="gotoTab('habits')">فتح الجدول الشهري الكامل</button>
         </div>
 
@@ -460,6 +465,34 @@
                 <span id="weekSummaryText">اتعمل 0 من 0</span>
             </div>
             <div class="days-columns" id="weekColumns"></div>
+        </div>
+
+        <div id="avoid" class="section">
+            <div class="add-bar">
+                <input type="text" id="avoidNameInput" class="dark-input" placeholder="ما الذي تريد تجنّبه؟ (مثل: السكر)">
+                <input type="number" id="avoidDaysInput" class="dark-input" style="max-width:150px;" placeholder="نظيف منذ كم يوم؟" min="0">
+                <button type="button" class="btn-action" onclick="addAvoid()">+ إضافة</button>
+            </div>
+            <div class="goals-grid" id="avoidGrid"></div>
+        </div>
+
+        <div id="review" class="section">
+            <div class="add-bar">
+                <input type="text" id="reviewTitleInput" class="dark-input" placeholder="ما الذي حفظته أو تعلمته اليوم؟ (مثل: سورة الملك)">
+                <button type="button" class="btn-action" onclick="addReview()">+ إضافة للمراجعة</button>
+            </div>
+            <div class="chart-panel" style="margin-bottom:14px;"><h4>مستحقة اليوم <small style="color:#64748b;">(✓ راجعتها · ↺ نسيتها فترجع للبداية)</small></h4><div id="reviewDueList"></div></div>
+            <div class="chart-panel"><h4>كل العناصر</h4><div id="reviewAllList"></div></div>
+        </div>
+
+        <div id="report" class="section">
+            <div class="add-bar">
+                <button type="button" class="btn-action" onclick="showReport('week')">تقرير الأسبوع</button>
+                <button type="button" class="btn-action" onclick="showReport('month')">تقرير الشهر</button>
+                <button type="button" class="btn-action" style="background:#334155;" onclick="saveReport(false)">حفظ كصورة</button>
+                <button type="button" class="btn-action" style="background:#22c55e;color:#0f1123;" onclick="saveReport(true)">مشاركة</button>
+            </div>
+            <canvas id="reportCanvas" style="max-width:520px;margin:0 auto;border-radius:12px;"></canvas>
         </div>
 
         <div id="goals" class="section">
@@ -706,6 +739,215 @@
         renderSleepTable();
     }
 
+    // ===== أدوات تواريخ =====
+    function parseDate(str) { const [y, m, d] = str.split('-').map(Number); return new Date(y, m - 1, d); }
+    function dkey(dt) { return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${dt.getDate()}`; }
+    function dstr(dt) { return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`; }
+    function todayDate() { return new Date(realYear, realMonth - 1, realDay); }
+    function daysBetween(a, b) { return Math.round((b - a) / 86400000); }
+    if (!store.avoid) store.avoid = [];
+    if (!store.reviews) store.reviews = [];
+
+    // ===== عادات تجنّب =====
+    function cleanDays(a) { return Math.max(0, daysBetween(parseDate(a.since), todayDate())); }
+    function addAvoid() {
+        const n = document.getElementById('avoidNameInput'), di = document.getElementById('avoidDaysInput');
+        const name = n.value.trim();
+        if (!name) { n.focus(); return; }
+        const st = todayDate(); st.setDate(st.getDate() - Math.max(0, parseInt(di.value) || 0));
+        store.avoid.push({ id: Date.now(), name, since: dstr(st), best: 0, relapses: 0 });
+        n.value = ''; di.value = '';
+        persist();
+    }
+    function relapse(id) {
+        const a = store.avoid.find(x => x.id === id);
+        if (!a || !confirm('تسجيل انتكاسة؟ سيعود العدّاد إلى 0')) return;
+        a.best = Math.max(a.best, cleanDays(a)); a.relapses++; a.since = dstr(todayDate());
+        persist();
+    }
+    function removeAvoid(id) {
+        if (!confirm('هل تريد حذف هذه العادة؟')) return;
+        store.avoid = store.avoid.filter(x => x.id !== id);
+        persist();
+    }
+    function renderAvoid() {
+        document.getElementById('avoidGrid').innerHTML = store.avoid.map(a => {
+            const c = cleanDays(a);
+            return `<div class="goal-box"><div class="goal-top">
+                <div style="display:flex;justify-content:space-between;align-items:center;"><strong>${a.name}</strong><button class="icon-btn" style="color:#ef4444;" onclick="removeAvoid(${a.id})">✕</button></div>
+                <div style="font-size:2.4rem;font-weight:900;color:#4ade80;margin:8px 0;">${c} <small style="font-size:0.9rem;color:#94a3b8;">يوم نظيف</small></div>
+                <div class="goal-meta"><span>أفضل رقم: ${Math.max(a.best, c)}</span><span>الانتكاسات: ${a.relapses}</span></div></div>
+                <div style="padding:10px;background:#181b34;"><button type="button" class="btn-action" style="width:100%;background:#ef4444;" onclick="relapse(${a.id})">سجّلت انتكاسة</button></div></div>`;
+        }).join('');
+        document.getElementById('todayAvoid').innerHTML = store.avoid.map(a =>
+            `<div style="display:flex;justify-content:space-between;padding:6px 0;"><span>${a.name}</span><b>🌱 ${cleanDays(a)} يوم</b></div>`
+        ).join('') || '<small>لا توجد عادات تجنّب</small>';
+    }
+
+    // ===== المراجعة المتباعدة =====
+    const REVIEW_STEPS = [1, 3, 7, 14, 30, 60];
+    function reviewDue(r) { const d = parseDate(r.last); d.setDate(d.getDate() + REVIEW_STEPS[Math.min(r.stage, REVIEW_STEPS.length - 1)]); return d; }
+    function addReview() {
+        const inp = document.getElementById('reviewTitleInput'), title = inp.value.trim();
+        if (!title) { inp.focus(); return; }
+        store.reviews.push({ id: Date.now(), title, stage: 0, last: dstr(todayDate()) });
+        inp.value = '';
+        persist();
+    }
+    function doReview(id, ok) {
+        const r = store.reviews.find(x => x.id === id);
+        if (!r) return;
+        r.stage = ok ? Math.min(r.stage + 1, REVIEW_STEPS.length - 1) : 0;
+        r.last = dstr(todayDate());
+        if (ok) tick();
+        persist();
+    }
+    function removeReview(id) {
+        if (!confirm('هل تريد حذف هذا العنصر؟')) return;
+        store.reviews = store.reviews.filter(x => x.id !== id);
+        persist();
+    }
+    function reviewRow(r) {
+        const diff = daysBetween(todayDate(), reviewDue(r)), due = diff <= 0;
+        const note = due ? (diff < 0 ? `متأخرة ${-diff} يوم` : 'اليوم') : `بعد ${diff} يوم`;
+        const btns = due ? `<button class="icon-btn" style="font-size:1.1rem;" onclick="doReview(${r.id}, true)">✓</button><button class="icon-btn" style="font-size:1.1rem;" onclick="doReview(${r.id}, false)">↺</button>` : '';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #25294a;"><span>${r.title}<br><small style="color:#64748b;">${note} · مرحلة ${r.stage + 1}/${REVIEW_STEPS.length}</small></span><span>${btns}<button class="icon-btn" style="color:#ef4444;" onclick="removeReview(${r.id})">✕</button></span></div>`;
+    }
+    function renderReviews() {
+        const due = store.reviews.filter(r => reviewDue(r) <= todayDate());
+        const html = due.map(reviewRow).join('') || '<small>لا شيء للمراجعة اليوم 🎉</small>';
+        const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerHTML = v; };
+        set('todayReviews', html);
+        set('reviewDueList', html);
+        set('reviewAllList', store.reviews.slice().sort((a, b) => reviewDue(a) - reviewDue(b)).map(reviewRow).join('') || '<small>لا توجد عناصر بعد</small>');
+    }
+
+    // ===== ربط الأهداف بالعادات =====
+    // تقدّم العادة = أيام العادة المجدولة التي أُنجزت من بداية الهدف إلى نهايته (أو إلى اليوم لو لا نهاية)
+    function habitGoalProgress(g) {
+        const h = store.habits.find(x => x.id === g.habitId);
+        if (!h) return null;
+        const today = todayDate(), s = parseDate(g.start || dstr(today)), e = g.end ? parseDate(g.end) : today, days = habitDays(h);
+        let done = 0, total = 0;
+        for (let dt = new Date(s), i = 0; dt <= e && i < 3700; dt.setDate(dt.getDate() + 1), i++) {
+            if (!days.includes(dt.getDay())) continue;
+            total++;
+            if (dt <= today && isDone(h, dkey(dt))) done++;
+        }
+        return total ? Math.round(done / total * 100) : 0;
+    }
+    function goalInfo(g) {
+        const total = g.steps.length, done = g.steps.filter(s => s.done).length;
+        const stepsPct = total ? Math.round(done / total * 100) : null, habitPct = habitGoalProgress(g);
+        const parts = [stepsPct, habitPct].filter(v => v !== null);
+        return {
+            stepsPct, habitPct,
+            pct: parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : 0,
+            left: g.end ? daysBetween(todayDate(), parseDate(g.end)) : null
+        };
+    }
+    function goalLinkHtml(g, info) {
+        const opts = '<option value="">بدون ربط بعادة</option>' + store.habits.map(h => `<option value="${h.id}" ${h.id === g.habitId ? 'selected' : ''}>${h.name}</option>`).join('');
+        const hp = info.habitPct === null ? '' : `<div style="margin-top:6px;font-size:0.78rem;color:#cbd5e1;">إنجاز العادة المرتبطة: <b>${info.habitPct}%</b></div>`;
+        const left = info.left === null ? '' : `<div style="font-size:0.78rem;color:#fde68a;font-weight:800;">${info.left >= 0 ? 'باقي ' + info.left + ' يوم' : 'انتهت المدة'}</div>`;
+        return `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select class="dark-input" style="padding:5px 8px;font-size:0.78rem;min-width:120px;" onchange="setGoalHabit(${g.id}, this.value)">${opts}</select>
+            <input type="date" class="dark-input" style="padding:5px 8px;font-size:0.78rem;min-width:120px;" value="${g.end || ''}" onchange="setGoalEnd(${g.id}, this.value)" title="تاريخ نهاية الهدف">
+        </div>${hp}${left}`;
+    }
+    function setGoalHabit(id, v) {
+        const g = store.goals.find(x => x.id === id);
+        if (!g) return;
+        g.habitId = v ? +v : null;
+        if (g.habitId && !g.start) g.start = dstr(todayDate());
+        persist();
+    }
+    function setGoalEnd(id, v) {
+        const g = store.goals.find(x => x.id === id);
+        if (!g) return;
+        g.end = v || '';
+        persist();
+    }
+
+    // ===== التقرير الأسبوعي / الشهري (صورة) =====
+    let reportKind = 'week';
+    function reportData(kind) {
+        const today = todayDate(), fmt = d => `${d.getDate()}/${d.getMonth() + 1}`;
+        let s, e, title;
+        if (kind === 'week') { s = weekStart(today); e = new Date(s); e.setDate(e.getDate() + 6); title = `تقرير الأسبوع ${fmt(s)} ← ${fmt(e)}`; }
+        else { const [y, m] = currentMonth.split('-').map(Number); s = new Date(y, m - 1, 1); e = new Date(y, m, 0); title = `تقرير ${arabicMonths[m - 1]} ${y}`; }
+        const per = store.habits.map(h => ({ name: h.name, done: 0, due: 0 })), rates = [], days = [];
+        let done = 0, due = 0, sl = 0, sq = 0, sn = 0, td = 0, tt = 0;
+        for (let dt = new Date(s); dt <= e; dt.setDate(dt.getDate() + 1)) {
+            if (dt > today) { rates.push(null); continue; }
+            const k = dkey(dt);
+            let dd = 0, ds = 0;
+            store.habits.forEach((h, i) => {
+                if (habitDays(h).includes(dt.getDay())) { ds++; per[i].due++; if (isDone(h, k)) { dd++; per[i].done++; } }
+            });
+            done += dd; due += ds;
+            const pc = ds ? Math.round(dd / ds * 100) : 0;
+            rates.push(pc);
+            if (ds) days.push({ pc, label: `${dayNames[dt.getDay()]} ${fmt(dt)}` });
+            const se = store.sleep[k];
+            if (se) { sl += se.hours; sq += se.quality; sn++; }
+        }
+        Object.entries(store.weeks).forEach(([wk, lists]) => {
+            const b = parseDate(wk);
+            lists.forEach((list, i) => {
+                const d = new Date(b); d.setDate(b.getDate() + i);
+                if (d >= s && d <= e) list.forEach(t => { tt++; if (t.done) td++; });
+            });
+        });
+        let best = null;
+        per.forEach(p => { if (p.due && p.done && (!best || p.done / p.due > best.done / best.due)) best = p; });
+        days.sort((a, b) => b.pc - a.pc);
+        return { title, rates, lines: [
+            ['التزام العادات', due ? `${Math.round(done / due * 100)}% (${done} من ${due})` : '—'],
+            ['أفضل عادة', best ? `${best.name} ${Math.round(best.done / best.due * 100)}%` : '—'],
+            ['متوسط النوم', sn ? `${(sl / sn).toFixed(1)} ساعة · جودة ${(sq / sn).toFixed(1)}` : '—'],
+            ['المهام المنجزة', tt ? `${td} من ${tt}` : '—'],
+            ['أفضل أيامك', days.length ? days.slice(0, 2).map(d => `${d.label} (${d.pc}%)`).join(' ، ') : '—']
+        ] };
+    }
+    function showReport(k) { reportKind = k; drawReport(); }
+    function drawReport() {
+        const r = reportData(reportKind), c = document.getElementById('reportCanvas');
+        const W = 900, by = 230 + r.lines.length * 100 + 40, bh = 160, H = by + bh + 60;
+        c.width = W; c.height = H;
+        const x = c.getContext('2d');
+        x.fillStyle = '#181b34'; x.fillRect(0, 0, W, H);
+        x.direction = 'rtl'; x.textAlign = 'right';
+        x.fillStyle = '#fde68a'; x.font = 'bold 44px system-ui, Arial'; x.fillText(r.title, W - 50, 90);
+        x.fillStyle = '#94a3b8'; x.font = '26px system-ui, Arial'; x.fillText('نظامي — نظام الإنتاجية', W - 50, 135);
+        r.lines.forEach((ln, i) => {
+            const y = 220 + i * 100;
+            x.fillStyle = '#94a3b8'; x.font = '26px system-ui, Arial'; x.fillText(ln[0], W - 50, y);
+            x.fillStyle = '#ffffff'; x.font = 'bold 32px system-ui, Arial'; x.fillText(ln[1], W - 50, y + 44);
+            x.strokeStyle = '#2d325a'; x.beginPath(); x.moveTo(50, y + 66); x.lineTo(W - 50, y + 66); x.stroke();
+        });
+        x.fillStyle = '#94a3b8'; x.font = '26px system-ui, Arial'; x.fillText('الإنجاز اليومي', W - 50, by - 12);
+        const bw = (W - 100) / r.rates.length;
+        r.rates.forEach((v, i) => {
+            if (v === null) return;
+            const h = v / 100 * bh;
+            x.fillStyle = '#7c3aed'; x.fillRect(W - 50 - (i + 1) * bw + 3, by + bh - h, Math.max(2, bw - 6), h);
+        });
+    }
+    function saveReport(share) {
+        drawReport();
+        document.getElementById('reportCanvas').toBlob(blob => {
+            const file = new File([blob], `nizami-${reportKind}.png`, { type: 'image/png' });
+            if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                navigator.share({ files: [file], title: 'تقرير نظامي' }).catch(() => {});
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        });
+    }
+
     function persist() {
         localStorage.setItem('nizami_v4_data', JSON.stringify(store));
         refreshDashboard();
@@ -730,6 +972,7 @@
         btn.classList.add('active');
         if (id === 'habits') scrollToTodayColumn('habitsScrollBox');
         if (id === 'sleep') scrollToTodayColumn('sleepScrollBox');
+        if (id === 'report') showReport(reportKind);
         setTimeout(drawAllCanvases, 30);
     }
 
@@ -1162,7 +1405,7 @@
         grid.innerHTML = '';
         store.goals.forEach(g => {
             const total = g.steps.length, done = g.steps.filter(s => s.done).length;
-            const pct = total ? Math.round((done / total) * 100) : 0;
+            const info = goalInfo(g), pct = info.pct;
             let stepsHtml = '';
             g.steps.forEach((s, idx) => {
                 stepsHtml += `<div class="goal-step-row ${s.done ? 'done' : ''}">
@@ -1183,7 +1426,7 @@
                             <button class="icon-btn" style="color:#ef4444;" onclick="deleteGoal(${g.id})">✕</button>
                         </div>
                     </div>
-                    <div class="goal-meta"><span>${pct}%</span><span>خلصت ${done} / ${total}</span></div>
+                    <div class="goal-meta"><span>${pct}%</span><span>خلصت ${done} / ${total}</span></div>${goalLinkHtml(g, info)}
                 </div>
                 <div class="goal-steps-yellow">${stepsHtml}</div>
                 <div style="padding:10px;display:flex;gap:6px;background:#181b34;">
@@ -1216,9 +1459,7 @@
         let doneTasks = 0;
         weekTasks(weekKey(new Date())).forEach(dayArr => dayArr.forEach(t => { if (t.done) doneTasks++; }));
 
-        let totalSteps = 0, doneSteps = 0;
-        store.goals.forEach(g => g.steps.forEach(s => { totalSteps++; if (s.done) doneSteps++; }));
-        const goalsPct = totalSteps ? Math.round((doneSteps / totalSteps) * 100) : 0;
+        const goalsPct = store.goals.length ? Math.round(store.goals.reduce((a, g) => a + goalInfo(g).pct, 0) / store.goals.length) : 0;
 
         document.getElementById('kpiHabitPct').innerText = `${habitPct}%`;
         document.getElementById('kpiBestHabit').innerText = bestName;
@@ -1227,7 +1468,7 @@
         document.getElementById('kpiCompare').innerText = compareText();
         document.getElementById('kpiDoneTasks').innerText = doneTasks;
         document.getElementById('kpiGoalsPct').innerText = `${goalsPct}%`;
-        renderStreaks(); renderHeat(); renderToday();
+        renderStreaks(); renderHeat(); renderToday(); renderGoals(); renderAvoid(); renderReviews();
         drawAllCanvases();
     }
 
